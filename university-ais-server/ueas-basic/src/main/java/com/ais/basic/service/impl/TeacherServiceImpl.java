@@ -32,7 +32,7 @@ public class TeacherServiceImpl extends ServiceImpl<TeacherMapper, Teacher> impl
     /** 获取全部数据列表，带缓存支持 */
     @Override
     public List<Teacher> listAll() {
-        return cacheHelper.getOrComputeList("teacher:list",
+        return cacheHelper.getOrComputeList("teacher:list", Teacher.class,
                 () -> list(new LambdaQueryWrapper<Teacher>()
                         .eq(Teacher::getDeleted, 0)
                         .orderByAsc(Teacher::getId)),

@@ -15,6 +15,7 @@ import lombok.Data;
  *   <li>1 — 学生</li>
  *   <li>2 — 教师</li>
  *   <li>3 — 管理员</li>
+ *   <li>4 — 教务</li>
  * </ul>
  */
 @Data

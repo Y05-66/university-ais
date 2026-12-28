@@ -6,7 +6,9 @@ import com.ais.basic.mapper.TeacherMapper;
 import com.ais.basic.util.UserContextUtil;
 import com.ais.common.result.PageResult;
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
 import com.ais.enrollment.service.CourseOfferService;
+import com.ais.security.util.SaTokenUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import cn.dev33.satoken.stp.StpUtil;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,6 +53,9 @@ public class CourseOfferController {
     @Operation(summary = "新增开课")
     @PostMapping
     public R<Void> add(@RequestBody CourseOffer offer) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (offer == null || offer.getCourseId() == null || offer.getTeacherId() == null || offer.getSemesterId() == null) {
             return R.fail("课程、教师和学期不能为空");
         }
@@ -61,6 +66,9 @@ public class CourseOfferController {
     @Operation(summary = "修改开课")
     @PutMapping
     public R<Void> update(@RequestBody CourseOffer offer) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         courseOfferService.updateById(offer);
         return R.ok();
     }
@@ -68,6 +76,9 @@ public class CourseOfferController {
     @Operation(summary = "删除开课")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         courseOfferService.removeById(id);
         return R.ok();
     }
@@ -126,6 +137,9 @@ public class CourseOfferController {
             @RequestParam(required = false) Long teacherId,
             @RequestParam(required = false) Long studentId,
             @RequestParam(required = false) Long semesterId) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (teacherId != null) {
             return R.ok(courseOfferService.getTimetableByTeacherAndSemester(teacherId, semesterId));
         } else if (studentId != null) {

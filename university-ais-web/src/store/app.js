@@ -1,12 +1,13 @@
 import { defineStore } from 'pinia'
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 
 /**
  * 应用状态管理（主题、侧边栏、设备类型）。
  *
  * <p>管理内容：
  * <ul>
- *   <li>theme — 当前主题（light/dark），持久化到 localStorage</li>
+ *   <li>theme — 主题模式：'light'（浅色）| 'dark'（深色）| 'auto'（跟随系统），持久化到 localStorage</li>
+ *   <li>resolvedTheme — 实际生效主题，auto 模式下根据系统偏好解析</li>
  *   <li>sidebarOpened — 侧边栏展开/收起状态</li>
  *   <li>device — 设备类型（desktop/mobile）</li>
  * </ul>
@@ -18,37 +19,52 @@ export const useAppStore = defineStore('app', () => {
   /** 设备类型：'desktop' | 'mobile' */
   const device = ref('desktop')
 
-  /**
-   * 当前主题模式：'light' | 'dark'。
-   * 从 localStorage 读取，无值时默认为 'light'（白天模式）。
-   */
-  const theme = ref(localStorage.getItem('theme') || 'light')
+  /** 系统当前是否处于深色模式（auto 模式时的判断依据） */
+  const systemPrefersDark = ref(window.matchMedia('(prefers-color-scheme: dark)').matches)
 
   /**
-   * 切换主题。
-   * 在 light 和 dark 之间交替切换，并持久化到 localStorage。
+   * 主题模式：'light'（浅色）| 'dark'（深色）| 'auto'（跟随系统）。
+   * 从 localStorage 读取，无值时默认为 'auto'（跟随系统）。
    */
-  const toggleTheme = () => {
-    theme.value = theme.value === 'light' ? 'dark' : 'light'
-    localStorage.setItem('theme', theme.value)
-    applyTheme()
+  const theme = ref(localStorage.getItem('theme') || 'auto')
+
+  /** 实际生效的主题：auto 模式下按系统偏好解析为 light / dark */
+  const resolvedTheme = computed(() => {
+    if (theme.value !== 'auto') return theme.value
+    return systemPrefersDark.value ? 'dark' : 'light'
+  })
+
+  /** 当前是否处于深色模式 */
+  const isDark = computed(() => resolvedTheme.value === 'dark')
+
+  /** 设置主题模式并持久化到 localStorage */
+  const setTheme = (value) => {
+    if (!['light', 'dark', 'auto'].includes(value)) return
+    theme.value = value
+    localStorage.setItem('theme', value)
   }
 
-  /**
-   * 将主题应用到 DOM：给 body 添加对应的 CSS 类。
-   * - light-theme：白天模式
-   * - dark-theme：夜间模式
-   */
+  /** 三种模式间循环切换：浅色 → 深色 → 跟随系统 → 浅色 …… */
+  const toggleTheme = () => {
+    const order = ['light', 'dark', 'auto']
+    const idx = order.indexOf(theme.value)
+    setTheme(order[(idx + 1) % order.length])
+  }
+
+  /** 将实际生效主题应用到 DOM：给 body 添加 light-theme / dark-theme 类 */
   const applyTheme = () => {
     document.body.classList.remove('light-theme', 'dark-theme')
-    document.body.classList.add(`${theme.value}-theme`)
+    document.body.classList.add(`${resolvedTheme.value}-theme`)
   }
 
-  /** 监听主题变化，自动同步到 DOM */
-  watch(theme, (newTheme) => {
-    localStorage.setItem('theme', newTheme)
-    applyTheme()
+  /** 监听系统主题偏好变化，auto 模式下即时响应 */
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  media.addEventListener('change', (e) => {
+    systemPrefersDark.value = e.matches
   })
+
+  /** 主题模式或系统偏好变化后同步到 DOM；store 首次初始化时立即应用一次 */
+  watch([theme, systemPrefersDark], () => applyTheme(), { immediate: true })
 
   /** 切换侧边栏展开/收起 */
   const toggleSidebar = () => {
@@ -64,7 +80,11 @@ export const useAppStore = defineStore('app', () => {
     sidebarOpened,
     device,
     theme,
+    resolvedTheme,
+    isDark,
+    setTheme,
     toggleTheme,
+    applyTheme,
     toggleSidebar,
     closeSidebar,
   }

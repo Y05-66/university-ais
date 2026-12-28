@@ -143,6 +143,12 @@ export const constantRoutes = [
             component: () => import('@/views/enrollment/roster/index.vue'),
             meta: { title: '选课名单' },
           },
+          {
+            path: 'rush',
+            name: 'EnrollmentRush',
+            component: () => import('@/views/enrollment/rush/index.vue'),
+            meta: { title: '抢课配置', roles: ['ROLE_ADMIN'] },
+          },
         ],
       },
       /** 我的课表（教师用） */
@@ -157,7 +163,7 @@ export const constantRoutes = [
         path: 'enrollment/timetable-query',
         name: 'EnrollmentTimetableQuery',
         component: () => import('@/views/enrollment/timetable-query/index.vue'),
-        meta: { title: '课表查询' },
+        meta: { title: '课表查询', roles: ['ROLE_ADMIN', 'ROLE_ACADEMIC'] },
       },
       /** 成绩管理 — 录入（管理员/教师按学生视图，后端按角色过滤） */
       {
@@ -243,7 +249,7 @@ export const constantRoutes = [
             path: 'list',
             name: 'NoticeList',
             component: () => import('@/views/notice/index.vue'),
-            meta: { title: '公告管理' },
+            meta: { title: '公告管理', roles: ['ROLE_ADMIN', 'ROLE_ACADEMIC'] },
           },
           {
             path: 'my',
@@ -257,7 +263,7 @@ export const constantRoutes = [
       {
         path: 'system',
         redirect: 'user',
-        meta: { title: '系统管理' },
+        meta: { title: '系统管理', roles: ['ROLE_ADMIN'] },
         children: [
           {
             path: 'user',
@@ -331,8 +337,7 @@ router.beforeEach(async (to, from, next) => {
 
   // 已登录用户访问登录页 → 重定向到首页
   if (userStore.token && to.path === '/login') {
-    tagsViewStore.visitedViews = []
-    tagsViewStore.cachedViews = []
+    tagsViewStore.resetViews()
     console.log('[guard] already logged in, redirect to dashboard')
     next({ path: '/dashboard', replace: true })
     return
@@ -359,8 +364,7 @@ router.beforeEach(async (to, from, next) => {
         console.warn('[guard] getInfo failed:', err.message, 'status:', status, 'code:', code)
         if (status === 401 || code === 401) {
           userStore.clearAuthState()
-          tagsViewStore.visitedViews = []
-          tagsViewStore.cachedViews = []
+          tagsViewStore.resetViews()
           // 使用 replace 避免再次触发守卫
           window.location.replace(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
           return
@@ -374,6 +378,16 @@ router.beforeEach(async (to, from, next) => {
       console.warn('[guard] token cleared during guard, redirecting to login')
       next(`/login?redirect=${encodeURIComponent(to.fullPath)}`)
       return
+    }
+    // 检查路由角色权限（meta.roles），无权限则重定向到首页
+    const requiredRoles = to.meta.roles
+    if (requiredRoles && requiredRoles.length > 0) {
+      const hasPermission = requiredRoles.some(role => userStore.hasRole(role))
+      if (!hasPermission) {
+        console.warn('[guard] no permission for route:', to.fullPath, 'required:', requiredRoles)
+        next({ path: '/dashboard', replace: true })
+        return
+      }
     }
     // 正常放行
     console.log('[guard] allowing navigation to:', to.path)

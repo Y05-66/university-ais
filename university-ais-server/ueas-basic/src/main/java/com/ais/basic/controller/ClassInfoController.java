@@ -3,6 +3,8 @@ package com.ais.basic.controller;
 import com.ais.basic.entity.ClassInfo;
 import com.ais.basic.service.ClassInfoService;
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +45,9 @@ public class ClassInfoController {
     @Operation(summary = "新增班级")
     @PostMapping
     public R<Void> add(@RequestBody ClassInfo classInfo) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (classInfo == null || classInfo.getCode() == null || classInfo.getName() == null || classInfo.getMajorId() == null || classInfo.getGrade() == null) {
             return R.fail("班级代码、名称、所属专业和年级不能为空");
         }
@@ -53,6 +58,9 @@ public class ClassInfoController {
     @Operation(summary = "修改班级")
     @PutMapping
     public R<Void> update(@RequestBody ClassInfo classInfo) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         classInfoService.updateById(classInfo);
         return R.ok();
     }
@@ -60,6 +68,9 @@ public class ClassInfoController {
     @Operation(summary = "删除班级")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         classInfoService.removeById(id);
         return R.ok();
     }

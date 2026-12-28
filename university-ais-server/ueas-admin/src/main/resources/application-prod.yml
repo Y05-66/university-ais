@@ -12,13 +12,3 @@ spring:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6380}
       password: ${REDIS_PASSWORD:ais@2026}
-
-
-# OSS 配置（生产环境通过环境变量注入）
-ueas:
-  oss:
-    endpoint: ${OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
-    access-key-id: ${ALIYUN_ACCESS_KEY_ID}
-    access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET}
-    bucket-name: ${OSS_BUCKET:university-system-y}
-    prefix: avatars/

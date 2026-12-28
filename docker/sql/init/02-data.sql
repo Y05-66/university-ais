@@ -91,7 +91,7 @@ INSERT INTO course_offer (course_id, teacher_id, semester_id, classroom, schedul
 (5, 1, 1, '机房C301', '周三5-6节,周五1-2节', '1-16周', 20, 60, 1),
 (8, 1, 1, '机房C202', '周四3-4节,周五5-6节', '1-16周', 15, 60, 1);
 
--- 菜单权限
+-- 菜单权限（与运行库保持一致，全部使用路径/组件匹配）
 INSERT INTO sys_menu (parent_id, name, path, component, icon, type, permission, sort, visible, status) VALUES
 (0, '首页', '/dashboard', 'dashboard/index', 'House', 1, '', 1, 1, 1),
 (0, '基础管理', '/basic', NULL, 'School', 0, '', 10, 1, 1),
@@ -105,52 +105,43 @@ INSERT INTO sys_menu (parent_id, name, path, component, icon, type, permission, 
 (0, '教务管理', '/program', NULL, 'Document', 0, '', 40, 1, 1),
 (10, '课程管理', '/program/course', 'program/course/index', '', 1, 'program:course:query', 1, 1, 1),
 (10, '开课管理', '/program/offering', 'program/offering/index', '', 1, 'program:offering:query', 2, 1, 1),
-(10, '培养方案', '/program/plan', 'program/plan/index', '', 1, 'program:plan:query', 3, 1, 1),
-(0, '排课管理', '/schedule', NULL, 'Calendar', 0, '', 50, 1, 1),
-(14, '手动排课', '/schedule/manual', 'schedule/manual/index', '', 1, 'schedule:manual', 1, 1, 1),
-(14, '自动排课', '/schedule/auto', 'schedule/auto/index', '', 1, 'schedule:auto', 2, 1, 1),
-(14, '调课申请', '/schedule/adjust', 'schedule/adjust/index', '', 1, 'schedule:adjust', 3, 1, 1),
-(14, '开课列表', '/schedule/offering', 'schedule/offering/index', '', 1, 'schedule:offering', 4, 1, 1),
 (0, '选课管理', '/enrollment', NULL, 'Select', 0, '', 60, 1, 1),
-(20, '选课批次', '/enrollment/batch', 'enrollment/batch/index', '', 1, 'enrollment:batch', 1, 1, 1),
-(20, '我的选课', '/enrollment/my', 'enrollment/my/index', '', 1, 'enrollment:my', 2, 1, 1),
-(20, '选课名单', '/enrollment/roster', 'enrollment/roster/index', '', 1, 'enrollment:roster', 3, 1, 1),
-(20, '选课选择', '/enrollment/select', 'enrollment/select/index', '', 1, 'enrollment:select', 4, 1, 1),
+(13, '我的选课', '/enrollment/my', 'enrollment/my/index', '', 1, 'enrollment:my', 1, 1, 1),
+(13, '选课名单', '/enrollment/roster', 'enrollment/roster/index', '', 1, 'enrollment:roster', 2, 1, 1),
+(13, '选择课程', '/enrollment/select', 'enrollment/select/index', '', 1, 'enrollment:select', 3, 1, 1),
+(13, '课表查询', '/enrollment/timetable-query', 'enrollment/timetable-query/index', '', 1, 'enrollment:timetable-query', 4, 1, 1),
+(13, '抢课配置', '/enrollment/rush', 'enrollment/rush/index', 'Timer', 1, 'enrollment:rush', 5, 1, 1),
+(0, '我的课表', '/enrollment/timetable', 'enrollment/timetable/index', 'EditPen', 1, 'enrollment:teaching', 61, 1, 1),
 (0, '成绩管理', '/score', NULL, 'DataAnalysis', 0, '', 70, 1, 1),
-(25, '成绩录入', '/score/input', 'score/input/index', '', 1, 'score:input', 1, 1, 1),
-(25, '成绩审核', '/score/approve', 'score/approve/index', '', 1, 'score:approve', 2, 1, 1),
-(25, '成绩发布', '/score/publish', 'score/publish/index', '', 1, 'score:publish', 3, 1, 1),
-(25, '成绩修改', '/score/change', 'score/change/index', '', 1, 'score:change', 4, 1, 1),
-(25, '我的成绩', '/score/my', 'score/my/index', '', 1, 'score:my', 5, 1, 1),
-(25, 'GPA计算', '/score/gpa', 'score/gpa/index', '', 1, 'score:gpa', 6, 1, 1),
+(20, '成绩录入', '/score/student-input', 'score/student-input/index', '', 1, 'score:input', 1, 1, 1),
+(20, '我的成绩', '/score/my', 'score/my/index', '', 1, 'score:my', 2, 1, 1),
 (0, '考试管理', '/exam', NULL, 'EditPen', 0, '', 80, 1, 1),
-(31, '考试安排', '/exam/arrange', 'exam/arrange/index', '', 1, 'exam:arrange', 1, 1, 1),
-(31, '考场分配', '/exam/room', 'exam/room/index', '', 1, 'exam:room', 2, 1, 1),
-(31, '监考安排', '/exam/invigilate', 'exam/invigilate/index', '', 1, 'exam:invigilate', 3, 1, 1),
+(23, '考试安排', '/exam/arrange', 'exam/arrange/index', '', 1, 'exam:arrange', 1, 1, 1),
+(23, '考场分配', '/exam/room', 'exam/room/index', '', 1, 'exam:room', 2, 1, 1),
+(23, '监考安排', '/exam/invigilate', 'exam/invigilate/index', '', 1, 'exam:invigilate', 3, 1, 1),
+(0, '我的监考', '/exam/my-invigilate', 'exam/my-invigilate/index', '', 1, 'exam:my-invigilate', 81, 1, 1),
+(0, '我的考试安排', '/exam/my-exam', 'exam/my-exam/index', '', 1, 'exam:my-exam', 82, 1, 1),
 (0, '教学评价', '/evaluation', NULL, 'Star', 0, '', 90, 1, 1),
-(36, '问卷调查', '/evaluation/questionnaire', 'evaluation/questionnaire/index', '', 1, 'evaluation:questionnaire', 1, 1, 1),
-(36, '教学评价', '/evaluation/submit', 'evaluation/submit/index', '', 1, 'evaluation:submit', 2, 1, 1),
-(36, '评价统计', '/evaluation/statistics', 'evaluation/statistics/index', '', 1, 'evaluation:statistics', 3, 1, 1),
-(0, '数据统计', '/report', NULL, 'Chart', 0, '', 100, 1, 1),
-(40, '选课统计', '/report/enrollment', 'report/enrollment/index', '', 1, 'report:enrollment', 1, 1, 1),
-(40, '成绩统计', '/report/score', 'report/score/index', '', 1, 'report:score', 2, 1, 1),
-(40, '教师统计', '/report/teacher', 'report/teacher/index', '', 1, 'report:teacher', 3, 1, 1),
+(29, '教学评价', '/evaluation/submit', 'evaluation/submit/index', '', 1, 'evaluation:submit', 1, 1, 1),
+(0, '通知公告', '/notice', NULL, 'Bell', 0, '', 95, 1, 1),
+(31, '公告管理', '/notice/list', 'notice/index', '', 1, 'notice:query', 1, 1, 1),
+(31, '我的通知', '/notice/my', 'notice/my/index', '', 1, 'notice:my', 2, 1, 1),
 (0, '系统管理', '/system', NULL, 'Setting', 0, '', 200, 1, 1),
-(45, '用户管理', '/system/user', 'system/user/index', '', 1, 'system:user:query', 1, 1, 1),
-(45, '角色管理', '/system/role', 'system/role/index', '', 1, 'system:role:query', 2, 1, 1),
-(45, '菜单管理', '/system/menu', 'system/menu/index', '', 1, 'system:menu:query', 3, 1, 1),
-(45, '数据字典', '/system/dict', 'system/dict/index', '', 1, 'system:dict:query', 4, 1, 1),
-(45, '操作日志', '/system/log', 'system/log/index', '', 1, 'system:log:query', 5, 1, 1);
+(34, '用户管理', '/system/user', 'system/user/index', '', 1, 'system:user:query', 1, 1, 1),
+(34, '角色管理', '/system/role', 'system/role/index', '', 1, 'system:role:query', 2, 1, 1),
+(34, '菜单管理', '/system/menu', 'system/menu/index', '', 1, 'system:menu:query', 3, 1, 1),
+(34, '数据字典', '/system/dict', 'system/dict/index', '', 1, 'system:dict:query', 4, 1, 1),
+(34, '操作日志', '/system/log', 'system/log/index', '', 1, 'system:log:query', 5, 1, 1);
 
--- 角色菜单授权
--- 管理员(10): 所有菜单
-INSERT INTO sys_role_menu (role_id, menu_id) SELECT 1, id FROM sys_menu;
--- 教务管理员(2): 基础管理+教务+排课+选课+成绩+考试+评价+统计
-INSERT INTO sys_role_menu (role_id, menu_id) SELECT 2, id FROM sys_menu WHERE parent_id IN (0, 2, 6, 8, 10, 14, 20, 25, 31, 36, 40);
--- 教师(3): 我的选课+成绩录入+我的成绩+教学评价
-INSERT INTO sys_role_menu (role_id, menu_id) SELECT 3, id FROM sys_menu WHERE path IN ('/enrollment/my', '/score/input', '/score/my', '/evaluation/submit', '/dashboard');
--- 学生(4): 首页+我的选课+我的成绩+教学评价
-INSERT INTO sys_role_menu (role_id, menu_id) SELECT 4, id FROM sys_menu WHERE path IN ('/dashboard', '/enrollment/my', '/score/my', '/evaluation/submit', '/exam/arrange');
+-- 角色菜单授权（与运行库完全一致，全部基于路径匹配，避免自增 ID 错位）
+-- 管理员(1): 全部管理菜单，不含学生/教师个人视图
+INSERT INTO sys_role_menu (role_id, menu_id) SELECT 1, id FROM sys_menu WHERE path NOT IN ('/enrollment/my', '/enrollment/select', '/enrollment/timetable', '/score/my', '/exam/my-exam', '/exam/my-invigilate');
+-- 教务管理员(2)
+INSERT INTO sys_role_menu (role_id, menu_id) SELECT 2, id FROM sys_menu WHERE path IN ('/dashboard', '/basic', '/basic/college', '/basic/major', '/basic/class', '/student', '/student/list', '/teacher', '/teacher/list', '/program', '/program/offering', '/enrollment', '/enrollment/roster', '/enrollment/timetable', '/score', '/score/student-input', '/score/my', '/exam', '/exam/arrange', '/exam/room', '/exam/invigilate', '/evaluation', '/evaluation/submit', '/notice', '/notice/list', '/notice/my', '/system', '/system/user', '/system/role', '/system/menu', '/system/dict', '/system/log');
+-- 教师(3)
+INSERT INTO sys_role_menu (role_id, menu_id) SELECT 3, id FROM sys_menu WHERE path IN ('/dashboard', '/enrollment/timetable', '/exam/my-invigilate', '/notice', '/notice/my', '/score', '/score/student-input');
+-- 学生(4)
+INSERT INTO sys_role_menu (role_id, menu_id) SELECT 4, id FROM sys_menu WHERE path IN ('/dashboard', '/enrollment', '/enrollment/my', '/enrollment/select', '/enrollment/timetable', '/evaluation', '/evaluation/submit', '/exam/my-exam', '/notice', '/notice/my', '/score', '/score/my');
 
 -- 数据字典
 INSERT INTO dict_data (dict_type, label, value, sort) VALUES

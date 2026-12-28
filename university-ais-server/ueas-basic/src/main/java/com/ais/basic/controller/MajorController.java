@@ -5,6 +5,8 @@ import com.ais.basic.entity.Major;
 import com.ais.basic.service.MajorService;
 import com.ais.common.result.PageResult;
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -38,6 +40,9 @@ public class MajorController {
     @Operation(summary = "新增专业")
     @PostMapping
     public R<Void> add(@Valid @RequestBody MajorCreateDTO dto) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         Major major = new Major();
         major.setName(dto.getName());
         major.setCode(dto.getCode());
@@ -49,6 +54,9 @@ public class MajorController {
     @Operation(summary = "修改专业")
     @PutMapping
     public R<Void> update(@RequestBody Major major) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (major == null || major.getId() == null) {
             return R.fail("专业ID不能为空");
         }
@@ -59,6 +67,9 @@ public class MajorController {
     @Operation(summary = "删除专业")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         majorService.removeById(id);
         return R.ok();
     }

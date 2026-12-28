@@ -66,15 +66,15 @@
           </el-table-column>
           <el-table-column label="状态" width="100">
             <template #default="{ row }">
-              <el-tag :type="row.scoreStatus === 1 ? 'success' : 'info'" size="small">
-                {{ row.scoreStatus === 1 ? '已录' : '未录' }}
+              <el-tag :type="row.scoreStatus === 2 ? 'success' : row.scoreStatus === 1 ? 'warning' : 'info'" size="small">
+                {{ row.scoreStatus === 2 ? '已发布' : row.scoreStatus === 1 ? '已录' : '未录' }}
               </el-tag>
               <el-tag v-if="row.scoreStatus === 1" size="small" type="warning" class="modify-count">
                 已改{{ row.scoreModifyCount ?? 0 }}次
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="操作" width="80">
+          <el-table-column label="操作" width="160">
             <template #default="{ row }">
               <el-button
                 v-if="canEdit(row)"
@@ -83,6 +83,13 @@
                 size="small"
                 @click="handleSave(row)"
               >{{ row.scoreStatus === 1 ? '保存修改' : '提交' }}</el-button>
+              <el-button
+                v-if="canPublish(row)"
+                type="success"
+                link
+                size="small"
+                @click="handlePublish(row)"
+              >发布</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -105,8 +112,8 @@
 <script setup>
 /** 成绩管理页面 */
 import { ref, computed, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
-import { getStudentScoreInputList, getSemesterList, inputScore } from '@/api'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { getStudentScoreInputList, getSemesterList, inputScore, publishScore } from '@/api'
 import { useUserStore } from '@/store/user'
 
 let debounceTimer = null
@@ -160,14 +167,21 @@ const loadSemesters = async () => {
 
 // 判断是否可以编辑该成绩
 const canEdit = (row) => {
+  if (row.scoreStatus === 2) return false
   if (!row.scoreStatus) return true
   const modifyCount = row.scoreModifyCount ?? 0
   return modifyCount < 3
 }
 
+// 判断是否可发布成绩（管理员/教务，且成绩已录入未发布）
+const canPublish = (row) => {
+  if (row.scoreStatus !== 1) return false
+  return userStore.hasRole('ROLE_ADMIN') || userStore.hasRole('ROLE_ACADEMIC')
+}
+
 // 统计已录入成绩数量
 const getGradedCount = (student) => {
-  return student.courses?.filter(c => c.scoreStatus === 1).length || 0
+  return student.courses?.filter(c => c.scoreStatus && c.scoreStatus >= 1).length || 0
 }
 
 // 计算进度百分比
@@ -189,6 +203,30 @@ const handleSave = async (row) => {
   } catch (e) {
     if (e?.response?.data?.msg) {
       ElMessage.error(e.response.data.msg)
+    }
+  }
+}
+
+// 发布成绩（管理员/教务，将已录入成绩发布给学生查看）
+const handlePublish = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      `确定发布「${row.courseName}」${row.studentName}的成绩吗？发布后学生即可查看且不可再修改。`,
+      '发布成绩',
+      { type: 'warning', confirmButtonText: '发布', cancelButtonText: '取消' }
+    )
+  } catch (e) {
+    return
+  }
+  try {
+    await publishScore(row.studentCourseId)
+    ElMessage.success('成绩已发布')
+    await loadData()
+  } catch (e) {
+    if (e?.response?.data?.msg) {
+      ElMessage.error(e.response.data.msg)
+    } else {
+      ElMessage.error('发布失败')
     }
   }
 }

@@ -66,6 +66,27 @@ public class CacheManager {
         }
     }
 
+    /**
+     * 按元素类型读取列表缓存，避免元素被反序列化为 LinkedHashMap。
+     *
+     * @param key         缓存键（不含前缀）
+     * @param elementType 列表元素类型
+     * @return 反序列化后的列表，未命中或解析失败时返回 null
+     */
+    public <T> List<T> getList(String key, Class<T> elementType) {
+        String json = redisTemplate.opsForValue().get(PREFIX + key);
+        if (json == null || json.isBlank()) {
+            return null;
+        }
+        try {
+            return objectMapper.readValue(json,
+                    objectMapper.getTypeFactory().constructCollectionType(List.class, elementType));
+        } catch (Exception e) {
+            log.warn("缓存读取失败: key={}, error={}", key, e.getMessage());
+            return null;
+        }
+    }
+
     public void set(String key, Object value) {
         set(key, value, DEFAULT_TTL);
     }

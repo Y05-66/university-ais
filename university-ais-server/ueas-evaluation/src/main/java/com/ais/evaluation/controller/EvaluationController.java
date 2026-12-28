@@ -45,6 +45,9 @@ public class EvaluationController {
     @Operation(summary = "新增问卷")
     @PostMapping("/questionnaire")
     public R<Void> add(@RequestBody EvaluationQuestionnaire q) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail("无权限访问");
+        }
         if (q == null || q.getName() == null || q.getTeacherId() == null || q.getCourseOfferId() == null) {
             return R.fail("问卷名称、教师和课程不能为空");
         }
@@ -81,6 +84,9 @@ public class EvaluationController {
     @Operation(summary = "删除问卷")
     @DeleteMapping("/questionnaire/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail("无权限访问");
+        }
         evaluationService.removeById(id);
         return R.ok();
     }

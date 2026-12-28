@@ -1,6 +1,7 @@
 package com.ais.basic.entity;
 
 import com.ais.common.entity.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -24,6 +25,9 @@ public class Course extends BaseEntity {
     private String englishName;
     /** 所属学院 ID */
     private Long collegeId;
+    /** 学院名称（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String collegeName;
     /** 课程类别：1=必修, 2=选修, 3=公选, 4=实践 */
     private Integer category;
     /** 学分 */

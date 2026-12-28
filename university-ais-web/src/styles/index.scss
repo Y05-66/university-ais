@@ -371,3 +371,44 @@ body.dark-theme {
     color: rgba(255,255,255,0.85) !important;
   }
 }
+
+/* ========== 业务页面深色主题适配 ========== */
+/* 课表 */
+.dark-theme .timetable-grid th,
+.dark-theme .timetable-grid td {
+  border-color: #2e2e42 !important;
+}
+.dark-theme .timetable-grid th,
+.dark-theme .period-col {
+  background: #252538 !important;
+  color: #c9d1d9 !important;
+}
+.dark-theme .timetable-grid .cell {
+  background: #1e1e2f !important;
+}
+.dark-theme .period-name { color: #e6edf3 !important; }
+.dark-theme .block-name { color: #c9d1d9 !important; }
+
+/* AI 助手聊天面板 */
+.dark-theme .chat-window {
+  background: #252538 !important;
+  color: #e0e0e0 !important;
+  border-color: #3a3a52 !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,0.6) !important;
+}
+.dark-theme .msg-content {
+  background: #1e1e2f !important;
+  color: #b0b0c0 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+}
+.dark-theme .chat-input {
+  background: #252538 !important;
+  border-top-color: #3a3a52 !important;
+}
+
+/* 仪表盘：统计卡片文本与快捷入口 */
+.dark-theme .stat-value,
+.dark-theme .card-title,
+.dark-theme .quick-text { color: #e6edf3 !important; }
+.dark-theme .quick-item { background: #252538 !important; }
+.dark-theme .quick-item:hover:not(.disabled) { background: #2e2e42 !important; }

@@ -1,8 +1,8 @@
 package com.ais.system.controller;
 
-import com.ais.common.config.OssConfig;
 import com.ais.common.result.R;
-import com.aliyun.oss.OSS;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,12 +24,11 @@ import java.util.UUID;
 /**
  * 文件上传控制器。
  *
- * <p>处理头像等文件的上传，上传到阿里云OSS并返回公网访问URL。
- * 同时提供本地缓存文件的读取接口。
+ * <p>处理头像等文件的上传，保存到本地缓存目录，通过内部接口访问。
  *
  * <h3>接口说明</h3>
  * <ul>
- *   <li>POST /upload/avatar — 上传头像，返回OSS访问URL</li>
+ *   <li>POST /upload/avatar — 上传头像，返回本地访问URL</li>
  *   <li>GET /upload/avatar/{filename} — 获取本地缓存的头像文件</li>
  * </ul>
  */
@@ -38,55 +37,45 @@ import java.util.UUID;
 @RequestMapping("/upload")
 public class UploadController {
 
-    private final OSS ossClient;
-    private final OssConfig ossConfig;
+    /** 单个文件最大大小（字节），默认2MB */
+    private static final long MAX_SIZE = 2 * 1024 * 1024;
+    /** 允许的图片MIME类型 */
+    private static final List<String> ALLOWED_TYPES = List.of("image/jpeg", "image/png", "image/gif", "image/webp");
 
     @Value("${ueas.avatar.dir:C:/uploads/avatars/}")
     private String avatarDir;
 
-    public UploadController(OSS ossClient, OssConfig ossConfig) {
-        this.ossClient = ossClient;
-        this.ossConfig = ossConfig;
-        // 确保本地缓存目录存在
-        try {
-            String dir = avatarDir != null ? avatarDir : "C:/uploads/avatars/";
-            Path path = Paths.get(dir);
-            if (!Files.exists(path)) {
-                Files.createDirectories(path);
-            }
-        } catch (Exception e) {
-            // 静默处理
-        }
-    }
-
     @Operation(summary = "上传头像")
     @PostMapping("/avatar")
     public R<String> uploadAvatar(@RequestParam("file") MultipartFile file) {
+        // 上传属于写操作，要求登录用户（GET 展示已免登录，写接口需显式校验）
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_TEACHER")
+                && !SaTokenUtil.hasRole("ROLE_ACADEMIC") && !SaTokenUtil.hasRole("ROLE_STUDENT")) {
+            return R.fail(ResultCode.UNAUTHORIZED);
+        }
         if (file == null || file.isEmpty()) {
             return R.fail("文件不能为空");
         }
         String contentType = file.getContentType();
-        if (contentType == null || !List.of(ossConfig.getAllowedTypes()).contains(contentType)) {
+        if (contentType == null || !ALLOWED_TYPES.contains(contentType)) {
             return R.fail("只支持 JPG、PNG、GIF、WEBP 格式的图片");
         }
-        if (file.getSize() > ossConfig.getMaxSize()) {
+        if (file.getSize() > MAX_SIZE) {
             return R.fail("文件大小不能超过 2MB");
         }
 
         try {
             String ext = getExtension(contentType);
             String fileName = UUID.randomUUID().toString().replace("-", "") + ext;
-            String objectKey = ossConfig.getPrefix() + fileName;
 
-            // 上传到 OSS
-            ossClient.putObject(ossConfig.getBucketName(), objectKey, file.getInputStream());
+            // 确保本地缓存目录存在
+            Files.createDirectories(Paths.get(avatarDir));
 
-            // 保存到本地缓存
+            // 保存到本地缓存目录
             Path localPath = Paths.get(avatarDir, fileName);
             Files.copy(file.getInputStream(), localPath, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
 
-            String url = ossConfig.buildFileUrl(fileName);
-            return R.ok(url);
+            return R.ok("/api/upload/avatar/" + fileName);
         } catch (IOException e) {
             return R.fail("上传失败: " + e.getMessage());
         }

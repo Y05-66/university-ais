@@ -44,7 +44,7 @@ public class ScoreServiceImpl extends ServiceImpl<StudentCourseMapper, StudentCo
         Page<StudentCourse> page = new Page<>(current, size);
         Long semesterId = params.get("semesterId") != null
                 ? ((Number) params.get("semesterId")).longValue() : null;
-        Page<StudentCourse> iPage = studentCourseMapper.selectByStudentIdPage(page, studentId, semesterId);
+        Page<StudentCourse> iPage = studentCourseMapper.selectByStudentIdPage(page, studentId, semesterId, 2);
         return PageResult.of(iPage);
     }
 

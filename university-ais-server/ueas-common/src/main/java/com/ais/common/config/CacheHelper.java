@@ -1,6 +1,5 @@
 package com.ais.common.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -15,13 +14,13 @@ import java.util.function.Supplier;
  * <p>设计目的：为 Service 层提供简洁的缓存调用方式，屏蔽底层 Redis 序列化细节。
  *
  * <p>使用示例：
- * <pre>{@code
+ * <pre>
  * // 读取缓存，miss 则查库并回填
- * List<College> list = cacheHelper.getOrComputeList("college:list", () -> collegeService.list(), 30);
+ * List&lt;College&gt; list = cacheHelper.getOrComputeList("college:list", College.class, () -&gt; collegeService.list(), 30);
  *
  * // 写入后清除缓存
  * cacheHelper.invalidate("college:list");
- * }</pre>
+ * </pre>
  */
 @Slf4j
 @Component
@@ -31,9 +30,6 @@ public class CacheHelper {
 
     /** 底层缓存管理器，负责实际的 Redis 读写操作 */
     private final CacheManager cacheManager;
-
-    /** JSON 序列化工具，用于缓存写入时的对象序列化 */
-    private final ObjectMapper objectMapper;
 
     /**
      * 获取缓存，未命中则从数据库加载并回填。
@@ -76,24 +72,20 @@ public class CacheHelper {
     /**
      * 获取缓存 List，未命中则从数据库加载并回填。
      *
-     * @param key        缓存键（不含前缀）
-     * @param dbLoader   数据库加载 Lambda，在缓存 miss 时调用
-     * @param ttlMinutes 缓存过期时间（分钟）
+     * @param key         缓存键（不含前缀）
+     * @param elementType 列表元素类型，用于缓存命中时的正确反序列化
+     * @param dbLoader    数据库加载 Lambda，在缓存 miss 时调用
+     * @param ttlMinutes  缓存过期时间（分钟）
      * @return 缓存数据或数据库查询结果
      */
-    public <T> List<T> getOrComputeList(String key, Supplier<List<T>> dbLoader, long ttlMinutes) {
-        List<T> cached = cacheManager.get(key);
+    public <T> List<T> getOrComputeList(String key, Class<T> elementType, Supplier<List<T>> dbLoader, long ttlMinutes) {
+        List<T> cached = cacheManager.getList(key, elementType);
         if (cached != null && !cached.isEmpty()) {
             return cached;
         }
         List<T> result = dbLoader.get();
         if (result != null && !result.isEmpty()) {
-            try {
-                String json = objectMapper.writeValueAsString(result);
-                cacheManager.set(key, result, java.time.Duration.ofMinutes(ttlMinutes));
-            } catch (Exception e) {
-                log.warn("缓存写入失败: {} — {}", key, e.getMessage());
-            }
+            cacheManager.set(key, result, java.time.Duration.ofMinutes(ttlMinutes));
         }
         return result != null ? result : List.of();
     }

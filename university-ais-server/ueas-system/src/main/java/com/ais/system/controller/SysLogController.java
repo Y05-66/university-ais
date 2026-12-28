@@ -46,6 +46,9 @@ public class SysLogController {
             @RequestParam(defaultValue = "20") Long size,
             @RequestParam(required = false) String username,
             @RequestParam(required = false) Integer status) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         Map<String, Object> params = new HashMap<>();
         if (username != null && !username.isEmpty()) {
             params.put("username", username);
@@ -66,6 +69,9 @@ public class SysLogController {
     @Operation(summary = "删除日志")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         logMapper.deleteById(id);
         return R.ok();
     }

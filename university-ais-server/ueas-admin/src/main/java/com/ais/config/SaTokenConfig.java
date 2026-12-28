@@ -16,15 +16,14 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
  * <p>公开接口分类：
  * <ul>
  *   <li>认证接口 — /auth/login（登录入口）</li>
- *   <li>基础数据查询 — 学院/专业/班级/课程/学生/教师的列表接口（下拉框用）</li>
- *   <li>成绩查询 — /score/my、/score/teacher（学生查看自己成绩、教师查看所教课程成绩）</li>
- *   <li>选课查询 — /enrollment/my、/enrollment/available（学生查看已选课程和可选课程）</li>
- *   <li>考试查询 — /exam/page、/exam/room、/exam/invigilate（公开考试信息）</li>
- *   <li>评价查询 — /evaluation/questionnaire/page（公开评价问卷）</li>
- *   <li>通知查询 — /notice/page、/notice/my（公开通知列表）</li>
- *   <li>系统管理 — 用户/角色/菜单/日志/字典的查询接口（管理员工具）</li>
+ *   <li>基础数据查询 — 学院/专业/班级/课程的列表接口（下拉框用）</li>
+ *   <li>文件资源 — /upload/avatar 头像读取（img 标签无法携带 Token）</li>
  *   <li>文档资源 — Swagger/Knife4j 文档地址</li>
  * </ul>
+ *
+ * <p>以下接口必须登录后访问，不得放入免登录清单：
+ * 个人数据查询（成绩、课表、选课）、系统管理（用户/角色/菜单/日志/字典）、
+ * 文件上传、AI 助手、统计报表等，均要求携带有效 Token。
  */
 @Configuration
 public class SaTokenConfig implements WebMvcConfigurer {
@@ -46,10 +45,6 @@ public class SaTokenConfig implements WebMvcConfigurer {
                         // 登录接口（无 Token 可访问）
                         "/auth/login",
                         "/api/auth/login",
-                        "/auth/info",
-                        "/api/auth/info",
-                        "/auth/logout",
-                        "/api/auth/logout",
                         // 基础数据查询（下拉框常用）
                         "/basic/semester/list", "/api/basic/semester/list",
                         "/basic/college/list", "/api/basic/college/list",
@@ -61,65 +56,18 @@ public class SaTokenConfig implements WebMvcConfigurer {
                         "/course/list", "/api/course/list",
                         "/course-offer/page", "/api/course-offer/page",
                         "/course-offer/list", "/api/course-offer/list",
-                        "/course-offer/timetable", "/api/course-offer/timetable",
-                        "/course-offer/timetable-query", "/api/course-offer/timetable-query",
-                        // 学生、教师列表（下拉框筛选）
-                        "/student/page", "/api/student/page",
-                        "/student/list", "/api/student/list",
-                        "/teacher/page", "/api/teacher/page",
-                        "/teacher/list", "/api/teacher/list",
-                        // 成绩查询（学生查看自己成绩、教师查看所教成绩）
-                        "/score/my", "/api/score/my",
-                        "/score/teacher", "/api/score/teacher",
-                        // 成绩录入（管理员/教师按学生视图，后端按角色过滤）
-                        "/score/input", "/api/score/input",
-                        "/score/input/list", "/api/score/input/list",
-                        "/score/student/input/list", "/api/score/student/input/list",
-                        // 选课查询
-                        "/enrollment/my", "/api/enrollment/my",
-                        "/enrollment/available", "/api/enrollment/available",
-                        "/enrollment/roster/*", "/api/enrollment/roster/*",
-                        // 考试查询（含个人视图）
-                        "/exam/page", "/api/exam/page",
-                        "/exam/my", "/api/exam/my",
-                        "/exam/room", "/api/exam/room",
-                        "/exam/room/page", "/api/exam/room/page",
-                        "/exam/invigilate", "/api/exam/invigilate",
-                        "/exam/invigilate/page", "/api/exam/invigilate/page",
-                        "/exam/invigilate/my", "/api/exam/invigilate/my",
-                        // 评价查询
-                        "/evaluation/questionnaire/page", "/api/evaluation/questionnaire/page",
-                        // 通知查询
-                        "/notice/page", "/api/notice/page",
-                        "/notice/my", "/api/notice/my",
-                        "/notice/{id}", "/api/notice/{id}",
-                        // 系统管理查询接口（管理员用）
-                        "/sys-user/page", "/api/sys-user/page",
-                        "/sys-role/list", "/api/sys-role/list",
-                        "/sys-menu/tree", "/api/sys-menu/tree",
-                        "/sys-log/page", "/api/sys-log/page",
-                        "/sys-dict/list", "/api/sys-dict/list",
+                        // 头像等文件资源展示（img 标签无法携带 Token）
+                        "/upload/**", "/avatar/**",
+                        "/api/upload/**", "/api/avatar/**",
                         // 文档和静态资源
                         "/doc.html", "/webjars/**",
                         "/v3/api-docs/**", "/swagger-resources/**",
                         "/favicon.ico", "/error",
-                        // 文件上传/下载接口（头像等）
-                        "/upload/**", "/avatar/**",
-                        "/api/upload/**", "/api/avatar/**",
                         // 验证码接口（免登录）
                         "/captcha", "/api/captcha",
                         "/auth/captcha", "/api/auth/captcha",
                         "/captcha/verify", "/api/captcha/verify",
-                        "/auth/captcha/verify", "/api/auth/captcha/verify",
-                        // AI 智能助手接口（免登录）
-                        "/ai/chat", "/api/ai/chat",
-                        "/ai/chat/student", "/api/ai/chat/student",
-                        "/ai/chat/teacher", "/api/ai/chat/teacher",
-                        "/ai/chat/admin", "/api/ai/chat/admin",
-                        // Dashboard 相关接口（首页统计数据无需登录）
-                        "/dashboard/stats", "/api/dashboard/stats",
-                        // 抢课配置查询
-                        "/sys-config/enrollment/enabled", "/api/sys-config/enrollment/enabled"
+                        "/auth/captcha/verify", "/api/auth/captcha/verify"
                 );
     }
 }

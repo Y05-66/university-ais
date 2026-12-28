@@ -41,6 +41,9 @@ public class SysRoleController {
     @Operation(summary = "查询角色列表")
     @GetMapping("/list")
     public R<List<SysRole>> list() {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         return R.ok(roleMapper.selectRolesWithPermissions());
     }
 
@@ -53,6 +56,9 @@ public class SysRoleController {
     @Operation(summary = "根据ID查询角色")
     @GetMapping("/{id}")
     public R<SysRole> getById(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         SysRole role = roleMapper.selectById(id);
         if (role == null) {
             return R.fail(ResultCode.NOT_FOUND);
@@ -123,6 +129,9 @@ public class SysRoleController {
     @Operation(summary = "获取角色的菜单权限")
     @GetMapping("/{roleId}/menus")
     public R<List<Long>> getMenuIds(@PathVariable Long roleId) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         List<SysRoleMenu> menus = roleMenuMapper.selectByRoleId(roleId);
         return R.ok(menus.stream().map(SysRoleMenu::getMenuId).toList());
     }
@@ -138,6 +147,9 @@ public class SysRoleController {
     @Transactional(rollbackFor = Exception.class)
     @PutMapping("/{roleId}/menus")
     public R<Void> setMenus(@PathVariable Long roleId, @RequestBody List<Long> menuIds) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         roleMenuMapper.deleteByRoleId(roleId);
         for (Long menuId : menuIds) {
             SysRoleMenu rm = new SysRoleMenu();

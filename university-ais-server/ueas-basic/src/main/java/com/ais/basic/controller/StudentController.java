@@ -5,6 +5,7 @@ import com.ais.basic.service.StudentService;
 import com.ais.common.result.PageResult;
 import com.ais.common.result.R;
 import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -56,6 +57,9 @@ public class StudentController {
     @Operation(summary = "新增学生")
     @PostMapping
     public R<Void> add(@RequestBody Student student) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (student == null || student.getStudentNo() == null || student.getName() == null) {
             return R.fail("学号和姓名不能为空");
         }
@@ -73,6 +77,9 @@ public class StudentController {
     @Operation(summary = "修改学生信息")
     @PutMapping
     public R<Void> update(@RequestBody Student student) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (student == null || student.getId() == null) {
             return R.fail("学生ID不能为空");
         }
@@ -83,6 +90,9 @@ public class StudentController {
     @Operation(summary = "删除学生")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         log.info("删除学生: id={}", id); studentService.removeById(id);
         return R.ok();
     }

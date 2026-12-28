@@ -39,7 +39,7 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     public IPage<Map<String, Object>> getMyCourses(Long studentId, Long semesterId, long current, long size) {
         // 使用数据库分页，避免全量加载到内存
         Page<StudentCourse> page = new Page<>(current, size);
-        Page<StudentCourse> iPage = studentCourseMapper.selectByStudentIdPage(page, studentId, semesterId);
+        Page<StudentCourse> iPage = studentCourseMapper.selectByStudentIdPage(page, studentId, semesterId, null);
 
         List<Map<String, Object>> result = iPage.getRecords().stream()
                 .map(this::toMap)
@@ -127,12 +127,20 @@ public class EnrollmentServiceImpl implements EnrollmentService {
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void dropCourse(Long studentId, Long courseOfferId) {
-        studentCourseMapper.dropCourse(studentId, courseOfferId);
+        // 检查退课影响行数：未选该课程或已退课时不应跳过人数字段更新
+        int dropped = studentCourseMapper.dropCourse(studentId, courseOfferId);
+        if (dropped == 0) {
+            throw new BizException("未选该课程或已退课");
+        }
 
         // 查询开课信息获取版本号
         CourseOffer offer = courseOfferMapper.selectById(courseOfferId);
         if (offer != null) {
-            courseOfferMapper.decrementEnrolled(courseOfferId, offer.getVersion());
+            // 乐观锁递减：若返回 0 说明并发冲突，回滚整个事务避免 enrolled 与选课记录不一致
+            int decremented = courseOfferMapper.decrementEnrolled(courseOfferId, offer.getVersion());
+            if (decremented == 0) {
+                throw new BizException("退课人数更新冲突，请重试");
+            }
         }
 
         // 清除开课列表缓存

@@ -60,12 +60,6 @@ spring:
 ueas:
   avatar:
     dir: D:/university academic system/uploads/avatars/
-  oss:
-    endpoint: ${OSS_ENDPOINT:oss-cn-beijing.aliyuncs.com}
-    access-key-id: ${OSS_ACCESS_KEY_ID:}
-    access-key-secret: ${OSS_ACCESS_KEY_SECRET:}
-    bucket-name: university-system-y
-    prefix: avatars/
 
 # Sa-Token 配置
 sa-token:

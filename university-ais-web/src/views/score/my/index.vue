@@ -21,20 +21,9 @@
         </el-table-column>
         <el-table-column label="状态" width="80">
           <template #default="{ row }">
-            <el-tag v-if="row.scoreStatus === 1" type="success" size="small">已录入</el-tag>
-            <el-tag v-else-if="row.scoreStatus === 2" type="warning" size="small">已发布</el-tag>
+            <el-tag v-if="row.scoreStatus === 2" type="success" size="small">已发布</el-tag>
+            <el-tag v-else-if="row.scoreStatus === 1" type="warning" size="small">已录入</el-tag>
             <el-tag v-else type="info" size="small">未录入</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="80">
-          <template #default="{ row }">
-            <el-button
-              v-if="row.scoreStatus === 1"
-              type="primary"
-              link
-              size="small"
-              @click="handlePublish(row)"
-            >发布通知</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -53,7 +42,7 @@
 <script setup>
 /** 成绩管理页面 */
 import { ref, onMounted } from 'vue'
-import { ElMessage, ElNotification } from 'element-plus'
+import { ElMessage } from 'element-plus'
 import { getMyScores } from '@/api'
 import { useUserStore } from '@/store/user'
 
@@ -79,17 +68,6 @@ const loadData = async () => {
 }
 
 onMounted(loadData)
-
-const handlePublish = async (row) => {
-  try {
-    // TODO: 实现学生侧发布成绩通知的API
-    ElMessage.success('已发送成绩通知')
-    // 重新加载数据以更新状态
-    await loadData()
-  } catch (e) {
-    ElMessage.error('操作失败')
-  }
-}
 </script>
 
 <style scoped>

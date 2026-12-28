@@ -4,6 +4,7 @@ import com.ais.common.result.PageResult;
 import com.ais.notice.entity.Notice;
 import com.baomidou.mybatisplus.extension.service.IService;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -45,4 +46,20 @@ public interface NoticeService extends IService<Notice> {
      * @return 删除的记录数
      */
     int cleanupExpiredNotices();
+
+    /**
+     * 标记指定通知为当前用户已读（幂等，重复标记不报错）。
+     *
+     * @param userId   用户 ID
+     * @param noticeId 通知 ID
+     */
+    void markRead(Long userId, Long noticeId);
+
+    /**
+     * 为通知列表填充当前用户的已读状态（isRead 字段）。
+     *
+     * @param notices 通知列表
+     * @param userId  当前用户 ID
+     */
+    void fillReadStatus(List<Notice> notices, Long userId);
 }

@@ -16,6 +16,8 @@ import com.ais.basic.entity.College;
 import com.ais.basic.service.CollegeService;
 import com.ais.common.result.PageResult;
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -77,6 +79,9 @@ public class CollegeController {
     @Operation(summary = "新增学院")
     @PostMapping
     public R<Void> add(@RequestBody College college) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         log.info("新增学院: name={}", college.getName()); collegeService.save(college);
         return R.ok();
     }
@@ -90,6 +95,9 @@ public class CollegeController {
     @Operation(summary = "更新学院")
     @PutMapping
     public R<Void> update(@RequestBody College college) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         log.info("更新学院: id={}", college.getId()); collegeService.updateById(college);
         return R.ok();
     }
@@ -103,6 +111,9 @@ public class CollegeController {
     @Operation(summary = "删除学院")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         log.info("删除学院: id={}", id); collegeService.removeById(id);
         return R.ok();
     }

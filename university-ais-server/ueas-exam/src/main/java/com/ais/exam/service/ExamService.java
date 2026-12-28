@@ -38,4 +38,12 @@ public interface ExamService extends IService<Exam> {
      * @return 考试安排列表
      */
     List<Map<String, Object>> getMyExamSchedule(Long studentId);
+
+    /**
+     * 查询学生已选课的课程开课ID列表。
+     *
+     * @param studentId 学生ID
+     * @return 课程开课ID列表
+     */
+    List<Long> getCourseOfferIdsByStudent(Long studentId);
 }

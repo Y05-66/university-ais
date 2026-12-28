@@ -31,7 +31,7 @@ public class MajorServiceImpl extends ServiceImpl<MajorMapper, Major> implements
 
     @Override
     public List<Major> listAll() {
-        return cacheHelper.getOrComputeList("major:list",
+        return cacheHelper.getOrComputeList("major:list", Major.class,
                 () -> list(new LambdaQueryWrapper<Major>()
                         .eq(Major::getDeleted, 0).orderByAsc(Major::getId)),
                 30);

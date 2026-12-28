@@ -388,4 +388,23 @@ onUnmounted(() => {
     }
   }
 }
+
+/* ===== 深色主题适配 ===== */
+.dark-theme .login-box {
+  background: rgba(30, 30, 47, 0.92);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.6);
+}
+
+.dark-theme .login-header h1 {
+  color: #e0e0e0;
+}
+
+.dark-theme .login-tip {
+  border-top-color: #3a3a52;
+}
+
+.dark-theme .captcha-placeholder {
+  background: #252538;
+  color: #b0b0c0;
+}
 </style>

@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.util.StringUtils;
 
 import java.util.Map;
 
@@ -35,7 +36,30 @@ public class NoticeController {
             @RequestParam(defaultValue = "1") long current,
             @RequestParam(defaultValue = "20") long size,
             Map<String, Object> params) {
-        return R.ok(noticeService.pageQuery(params, current, size));
+        // 普通用户（学生/教师）强制只看已发布公告，并且 targetRole 为空或与自身角色匹配
+        boolean isManager = SaTokenUtil.hasRole("ROLE_ADMIN") || SaTokenUtil.hasRole("ROLE_ACADEMIC");
+        if (!isManager) {
+            params.put("status", 1);
+            String targetRole = resolveTargetRole();
+            if (targetRole != null) {
+                params.put("targetRoleMatch", targetRole);
+            }
+        }
+        // "只看未读"由后端过滤，保证分页总数准确
+        Long currentUserId = SaTokenUtil.getCurrentUserId();
+        if (currentUserId != null) {
+            params.put("userId", currentUserId);
+            if ("1".equals(String.valueOf(params.get("unread")))
+                    || Boolean.TRUE.equals(params.get("unread"))) {
+                params.put("unreadOnly", true);
+            }
+        }
+        PageResult<Notice> result = noticeService.pageQuery(params, current, size);
+        // 填充当前用户的已读状态
+        if (currentUserId != null) {
+            noticeService.fillReadStatus(result.getList(), currentUserId);
+        }
+        return R.ok(result);
     }
 
     @Operation(summary = "根据ID查询公告详情")
@@ -45,12 +69,27 @@ public class NoticeController {
         if (notice == null) {
             return R.fail(ResultCode.NOT_FOUND);
         }
+        // 普通用户只能查看已发布且目标角色匹配的公告
+        boolean isManager = SaTokenUtil.hasRole("ROLE_ADMIN") || SaTokenUtil.hasRole("ROLE_ACADEMIC");
+        if (!isManager) {
+            if (notice.getStatus() == null || notice.getStatus() != 1) {
+                return R.fail(ResultCode.FORBIDDEN);
+            }
+            String targetRole = resolveTargetRole();
+            if (targetRole == null
+                    || (StringUtils.hasText(notice.getTargetRole()) && !targetRole.equals(notice.getTargetRole()))) {
+                return R.fail(ResultCode.FORBIDDEN);
+            }
+        }
         return R.ok(notice);
     }
 
     @Operation(summary = "新增公告")
     @PostMapping
     public R<Void> add(@RequestBody Notice notice) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (notice == null || notice.getTitle() == null || notice.getContent() == null || notice.getType() == null) {
             return R.fail("公告标题、内容和类型不能为空");
         }
@@ -73,6 +112,9 @@ public class NoticeController {
     @Operation(summary = "修改公告")
     @PutMapping
     public R<Void> update(@RequestBody Notice notice) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (notice == null || notice.getId() == null) {
             return R.fail("公告ID不能为空");
         }
@@ -87,8 +129,34 @@ public class NoticeController {
     @Operation(summary = "删除公告")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN") && !SaTokenUtil.hasRole("ROLE_ACADEMIC")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
+        // 管理员可删除任意公告；教务/其他授权用户只能删除自己发布的公告
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            Notice notice = noticeService.getById(id);
+            Long currentUserId = SaTokenUtil.getCurrentUserId();
+            if (notice == null || currentUserId == null || !currentUserId.equals(notice.getPublisherId())) {
+                return R.fail(ResultCode.FORBIDDEN);
+            }
+        }
         log.info("删除公告: id={}", id); noticeService.removeById(id);
         return R.ok();
+    }
+
+    /**
+     * 将当前登录用户角色转换为公告目标角色编码（admin 返回 null，表示可见全部）。
+     *
+     * @return student / teacher / null
+     */
+    private String resolveTargetRole() {
+        if (SaTokenUtil.hasRole("ROLE_STUDENT")) {
+            return "student";
+        }
+        if (SaTokenUtil.hasRole("ROLE_TEACHER")) {
+            return "teacher";
+        }
+        return null;
     }
 
     @Operation(summary = "我的通知（按当前用户角色过滤）")
@@ -100,6 +168,11 @@ public class NoticeController {
         // 根据当前用户角色过滤：ADMIN 看到全部，TEACHER 看到自己的，STUDENT 只看公告类型
         Long currentUserId = SaTokenUtil.getCurrentUserId();
         if (currentUserId != null) {
+            params.put("userId", currentUserId);
+            if ("1".equals(String.valueOf(params.get("unread")))
+                    || Boolean.TRUE.equals(params.get("unread"))) {
+                params.put("unreadOnly", true);
+            }
             if (SaTokenUtil.hasRole("ROLE_ADMIN")) {
                 params.put("publisherId", currentUserId);
             } else if (SaTokenUtil.hasRole("ROLE_TEACHER")) {
@@ -109,6 +182,25 @@ public class NoticeController {
                 params.put("status", 1);
             }
         }
-        return R.ok(noticeService.pageQuery(params, current, size));
+        PageResult<Notice> result = noticeService.pageQuery(params, current, size);
+        if (currentUserId != null) {
+            noticeService.fillReadStatus(result.getList(), currentUserId);
+        }
+        return R.ok(result);
+    }
+
+    @Operation(summary = "标记已读")
+    @PostMapping("/{id}/read")
+    public R<Void> markRead(@PathVariable Long id) {
+        Long currentUserId = SaTokenUtil.getCurrentUserId();
+        if (currentUserId == null) {
+            return R.fail(ResultCode.UNAUTHORIZED);
+        }
+        Notice notice = noticeService.getById(id);
+        if (notice == null) {
+            return R.fail(ResultCode.NOT_FOUND);
+        }
+        noticeService.markRead(currentUserId, id);
+        return R.ok();
     }
 }

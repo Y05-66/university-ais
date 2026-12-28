@@ -1,6 +1,7 @@
 package com.ais.basic.entity;
 
 import com.ais.common.entity.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -26,6 +27,9 @@ public class Teacher extends BaseEntity {
     private Integer gender;
     /** 所属学院 ID */
     private Long collegeId;
+    /** 学院名称（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String collegeName;
     /** 职称（如"教授"、"副教授"、"讲师"、"助教"） */
     private String title;
     /** 联系电话 */

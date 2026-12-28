@@ -35,6 +35,7 @@
               <span class="label">角色</span>
               <span class="value">
                 <el-tag v-if="userStore.isAdmin()" type="danger" size="small">管理员</el-tag>
+                <el-tag v-else-if="userStore.isAcademic()" type="primary" size="small">教务</el-tag>
                 <el-tag v-else-if="userStore.isTeacher()" type="success" size="small">教师</el-tag>
                 <el-tag v-else type="warning" size="small">学生</el-tag>
               </span>

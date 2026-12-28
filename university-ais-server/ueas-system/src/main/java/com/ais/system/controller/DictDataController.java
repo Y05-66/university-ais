@@ -1,6 +1,8 @@
 package com.ais.system.controller;
 
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import com.ais.system.entity.DictData;
 import com.ais.system.mapper.DictDataMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -40,6 +42,9 @@ public class DictDataController {
     @Operation(summary = "新增字典")
     @PostMapping
     public R<Void> add(@RequestBody DictData data) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         dictDataMapper.insert(data);
         return R.ok();
     }
@@ -47,6 +52,9 @@ public class DictDataController {
     @Operation(summary = "修改字典")
     @PutMapping
     public R<Void> update(@RequestBody DictData data) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         dictDataMapper.updateById(data);
         return R.ok();
     }
@@ -54,6 +62,9 @@ public class DictDataController {
     @Operation(summary = "删除字典")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         dictDataMapper.deleteById(id);
         return R.ok();
     }

@@ -93,9 +93,9 @@
 
 <script setup>
 /** 通知公告页面 */
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getNoticePage } from '@/api'
+import { getNoticePage, markNoticeRead } from '@/api'
 import { useUserStore } from '@/store/user'
 
 const activeTab = ref('all')
@@ -130,6 +130,7 @@ const loadData = async () => {
     }
     if (activeTab.value === 'unread') {
       params.status = 1
+      params.unread = 1
     }
     const res = await getNoticePage(params)
     let list = res.data?.list || []
@@ -147,11 +148,7 @@ const loadData = async () => {
       list = list.filter(item => !item.targetRole || item.targetRole === role)
     }
 
-    if (activeTab.value === 'unread') {
-      tableData.value = list.filter(item => !item.isRead)
-    } else {
-      tableData.value = list
-    }
+    tableData.value = list
     pagination.value.total = res.data?.total || 0
   } catch (e) {
     ElMessage.error('操作失败')
@@ -168,7 +165,21 @@ const handleTabClick = (tab) => {
 const handleView = async (row) => {
   currentNotice.value = row
   dialogVisible.value = true
-  // TODO: 标记为已读
+  // 标记为已读：本地立即生效，后端幂等写入
+  if (!row.isRead) {
+    try {
+      await markNoticeRead(row.id)
+      row.isRead = true
+      // 若当前在"未读通知"Tab，把已读的通知从列表中移除
+      if (activeTab.value === 'unread') {
+        tableData.value = tableData.value.filter(item => item.id !== row.id)
+        pagination.value.total = Math.max(0, pagination.value.total - 1)
+      }
+    } catch (e) {
+      // 标记失败不阻塞查看
+      ElMessage.warning('标记已读失败，稍后重试')
+    }
+  }
 }
 
 onMounted(loadData)

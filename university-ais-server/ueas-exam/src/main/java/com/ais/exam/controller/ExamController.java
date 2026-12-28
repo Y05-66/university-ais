@@ -55,6 +55,20 @@ public class ExamController {
                 }
             }
         }
+        // 学生只能看到自己已选课程的考试
+        if (userType != null && userType == 1) {
+            Long studentId = userContextUtil.getStudentId();
+            if (studentId != null) {
+                List<Long> courseOfferIds = examService.getCourseOfferIdsByStudent(studentId);
+                if (courseOfferIds.isEmpty()) {
+                    params.put("_emptyFilter", true);
+                } else {
+                    params.put("courseOfferIds", courseOfferIds);
+                }
+            } else {
+                params.put("_emptyFilter", true);
+            }
+        }
         return R.ok(examService.pageQuery(params, current, size));
     }
 

@@ -1,5 +1,10 @@
 package com.ais.evaluation.service.impl;
 
+import com.ais.basic.entity.Course;
+import com.ais.basic.entity.CourseOffer;
+import com.ais.basic.mapper.CourseMapper;
+import com.ais.basic.mapper.CourseOfferMapper;
+import com.ais.basic.mapper.TeacherMapper;
 import com.ais.common.result.PageResult;
 import com.ais.evaluation.entity.EvaluationQuestionnaire;
 import com.ais.evaluation.entity.EvaluationResult;
@@ -13,7 +18,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 教学评价服务实现类。
@@ -25,11 +35,62 @@ import java.util.Map;
 public class EvaluationServiceImpl extends ServiceImpl<EvaluationQuestionnaireMapper, EvaluationQuestionnaire> implements EvaluationService {
 
     private final EvaluationResultMapper resultMapper;
+    private final TeacherMapper teacherMapper;
+    private final CourseOfferMapper courseOfferMapper;
+    private final CourseMapper courseMapper;
 
     @Override
     public PageResult<EvaluationQuestionnaire> pageQuery(Map<String, Object> params, long current, long size) {
         IPage<EvaluationQuestionnaire> page = baseMapper.selectPage(new Page<>(current, size), buildWrapper(params));
+        fillTeacherCourseNames(page.getRecords());
         return PageResult.of(page);
+    }
+
+    /**
+     * 批量填充问卷中的教师姓名与课程名称，避免 N+1 查询。
+     */
+    private void fillTeacherCourseNames(List<EvaluationQuestionnaire> records) {
+        if (records == null || records.isEmpty()) {
+            return;
+        }
+        Set<Long> teacherIds = records.stream()
+                .map(EvaluationQuestionnaire::getTeacherId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+        Set<Long> offerIds = records.stream()
+                .map(EvaluationQuestionnaire::getCourseOfferId)
+                .filter(java.util.Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<Long, String> teacherNames = new HashMap<>();
+        if (!teacherIds.isEmpty()) {
+            teacherMapper.selectBatchIds(new ArrayList<>(teacherIds))
+                    .forEach(t -> teacherNames.put(t.getId(), t.getName()));
+        }
+
+        // course_offer.id -> course.name 映射
+        Map<Long, String> courseNames = new HashMap<>();
+        if (!offerIds.isEmpty()) {
+            for (CourseOffer offer : courseOfferMapper.selectBatchIds(new ArrayList<>(offerIds))) {
+                if (offer.getCourseId() != null) {
+                    courseNames.computeIfAbsent(offer.getId(), k -> courseName(offer.getCourseId()));
+                }
+            }
+        }
+
+        for (EvaluationQuestionnaire q : records) {
+            if (q.getTeacherId() != null) {
+                q.setTeacherName(teacherNames.get(q.getTeacherId()));
+            }
+            if (q.getCourseOfferId() != null) {
+                q.setCourseName(courseNames.get(q.getCourseOfferId()));
+            }
+        }
+    }
+
+    private String courseName(Long courseId) {
+        Course course = courseMapper.selectById(courseId);
+        return course != null ? course.getName() : null;
     }
 
     @Override

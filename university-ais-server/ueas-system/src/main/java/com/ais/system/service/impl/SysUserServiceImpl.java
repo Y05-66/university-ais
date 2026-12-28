@@ -141,7 +141,7 @@ public class SysUserServiceImpl implements SysUserService {
 
         // 构建菜单树
         List<SysMenu> allMenus = mergeMenus(roleIds);
-        List<Map<String, Object>> menuList = buildMenuTree(allMenus, user.getUserType());
+        List<Map<String, Object>> menuList = buildMenuTree(allMenus);
 
         // 组装响应
         LoginResult result = new LoginResult();
@@ -176,7 +176,7 @@ public class SysUserServiceImpl implements SysUserService {
         }
 
         List<SysMenu> allMenus = mergeMenus(roleIds);
-        List<Map<String, Object>> menuList = buildMenuTree(allMenus, user.getUserType());
+        List<Map<String, Object>> menuList = buildMenuTree(allMenus);
 
         UserInfo info = new UserInfo();
         info.setUserId(user.getId());
@@ -338,6 +338,7 @@ public class SysUserServiceImpl implements SysUserService {
             case 1 -> "ROLE_STUDENT";
             case 2 -> "ROLE_TEACHER";
             case 3 -> "ROLE_ADMIN";
+            case 4 -> "ROLE_ACADEMIC";
             default -> "ROLE_STUDENT";
         };
     }
@@ -359,7 +360,7 @@ public class SysUserServiceImpl implements SysUserService {
     }
 
     @SuppressWarnings("unchecked")
-    private List<Map<String, Object>> buildMenuTree(List<SysMenu> menus, Integer userType) {
+    private List<Map<String, Object>> buildMenuTree(List<SysMenu> menus) {
         Map<Long, Map<String, Object>> nodeMap = new LinkedHashMap<>();
         List<Map<String, Object>> result = new ArrayList<>();
 
@@ -386,12 +387,6 @@ public class SysUserServiceImpl implements SysUserService {
             Map<String, Object> node = nodeMap.get(menu.getId());
             if (node == null) continue;
             Long parentId = (Long) node.get("parentId");
-            String path = (String) node.get("path");
-
-            if (userType != null && userType == 3
-                    && path != null && (path.equals("/enrollment/my") || path.equals("/score/my"))) {
-                continue;
-            }
 
             if (parentId == 0 || parentId == null) {
                 result.add(node);

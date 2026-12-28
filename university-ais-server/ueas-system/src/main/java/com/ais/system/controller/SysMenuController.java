@@ -34,6 +34,9 @@ public class SysMenuController {
     @Operation(summary = "查询菜单树")
     @GetMapping("/tree")
     public R<List<SysMenu>> tree() {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         return R.ok(menuMapper.selectAllMenus());
     }
 
@@ -46,6 +49,9 @@ public class SysMenuController {
     @Operation(summary = "根据角色ID查询菜单树")
     @GetMapping("/tree/{roleId}")
     public R<List<SysMenu>> treeByRole(@PathVariable Long roleId) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         return R.ok(menuMapper.selectTreeByRoleId(roleId));
     }
 

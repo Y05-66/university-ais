@@ -1,1 +1,8 @@
-/.env.production
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Node / build
+node_modules
+dist

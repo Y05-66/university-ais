@@ -1,6 +1,7 @@
 package com.ais.notice.entity;
 
 import com.ais.common.entity.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -47,4 +48,8 @@ public class Notice extends BaseEntity {
     private java.time.LocalDateTime publishTime;
     /** 过期时间，发布后3天自动失效 */
     private java.time.LocalDateTime expireTime;
+
+    /** 当前用户是否已读（非表字段，仅"我的通知"查询时填充） */
+    @TableField(exist = false)
+    private Boolean isRead;
 }

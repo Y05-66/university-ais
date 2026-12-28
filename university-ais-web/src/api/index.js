@@ -324,6 +324,21 @@ export function setEnrollmentEnabled(enabled) {
   return request.put('/sys-config/enrollment/enabled', null, { params: { enabled } })
 }
 
+/** 获取抢课时段（仅管理员） */
+export function getRushWindow() {
+  return request.get('/enrollment/rush/window')
+}
+
+/** 设置抢课时段（仅管理员，时间戳为 epoch millis） */
+export function setRushWindow(params) {
+  return request.put('/enrollment/rush/window', null, { params })
+}
+
+/** 抢课状态概览（仅管理员） */
+export function getRushStatus() {
+  return request.get('/enrollment/rush/status')
+}
+
 /** 选择课程 */
 export function selectCourse(courseOfferId) {
   return request.post(`/enrollment/select/${courseOfferId}`)
@@ -511,6 +526,11 @@ export function updateNotice(data) {
 /** 删除公告 */
 export function deleteNotice(id) {
   return request.delete(`/notice/${id}`)
+}
+
+/** 标记公告已读 */
+export function markNoticeRead(id) {
+  return request.post(`/notice/${id}/read`)
 }
 
 

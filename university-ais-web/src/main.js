@@ -34,5 +34,12 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component)
 }
 
+// 开发环境下预热编译所有路由页面组件，
+// 避免首次点击菜单时等待 Vite chunk 编译导致页面闪烁。
+if (import.meta.env.DEV) {
+  const preloaders = import.meta.glob(['./views/**/*.vue', './layouts/**/*.vue'])
+  Object.values(preloaders).forEach((load) => { load().catch(() => {}) })
+}
+
 // 挂载应用到 DOM
 app.mount('#app')

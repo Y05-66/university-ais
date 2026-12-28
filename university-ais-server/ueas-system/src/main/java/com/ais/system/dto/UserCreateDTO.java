@@ -20,7 +20,7 @@ public class UserCreateDTO {
     /** 真实姓名 */
     @NotBlank
     private String realName;
-    /** 用户类型：1=学生, 2=教师, 3=管理员 */
+    /** 用户类型：1=学生, 2=教师, 3=管理员, 4=教务 */
     @NotNull
     private Integer userType;
     /** 手机号 */

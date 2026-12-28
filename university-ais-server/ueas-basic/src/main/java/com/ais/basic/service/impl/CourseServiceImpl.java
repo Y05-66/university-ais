@@ -33,7 +33,7 @@ public class CourseServiceImpl extends ServiceImpl<CourseMapper, Course> impleme
     /** 获取全部数据列表，带缓存支持 */
     @Override
     public List<Course> listAll() {
-        return cacheHelper.getOrComputeList("course:list",
+        return cacheHelper.getOrComputeList("course:list", Course.class,
                 () -> list(new LambdaQueryWrapper<Course>()
                         .eq(Course::getDeleted, 0)
                         .orderByAsc(Course::getId)),

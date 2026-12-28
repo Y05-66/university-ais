@@ -15,6 +15,7 @@
             <el-option label="学生" :value="1" />
             <el-option label="教师" :value="2" />
             <el-option label="管理员" :value="3" />
+            <el-option label="教务" :value="4" />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -28,8 +29,8 @@
         <el-table-column prop="realName" label="真实姓名" width="120" />
         <el-table-column label="类型" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.userType === 3 ? 'danger' : row.userType === 2 ? 'success' : 'warning'" size="small">
-              {{ ['学生','教师','管理员'][row.userType - 1] || '-' }}
+            <el-tag :type="row.userType === 3 ? 'danger' : row.userType === 2 ? 'success' : row.userType === 4 ? 'primary' : 'warning'" size="small">
+              {{ ['学生','教师','管理员','教务'][row.userType - 1] || '-' }}
             </el-tag>
           </template>
         </el-table-column>
@@ -70,6 +71,7 @@
             <el-option label="学生" :value="1" />
             <el-option label="教师" :value="2" />
             <el-option label="管理员" :value="3" />
+            <el-option label="教务" :value="4" />
           </el-select>
         </el-form-item>
         <el-form-item label="手机"><el-input v-model="form.phone" /></el-form-item>

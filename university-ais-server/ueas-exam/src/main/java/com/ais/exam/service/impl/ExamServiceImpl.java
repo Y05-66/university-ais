@@ -43,14 +43,22 @@ public class ExamServiceImpl extends ServiceImpl<ExamMapper, Exam> implements Ex
     }
 
     @Override
-    public List<Map<String, Object>> getMyExamSchedule(Long studentId) {
-        // 查询学生选课的考试安排
-        List<Long> courseOfferIds = studentCourseMapper.selectList(
+    public List<Long> getCourseOfferIdsByStudent(Long studentId) {
+        if (studentId == null) {
+            return Collections.emptyList();
+        }
+        return studentCourseMapper.selectList(
             new LambdaQueryWrapper<StudentCourse>()
                 .eq(StudentCourse::getStudentId, studentId)
                 .eq(StudentCourse::getStatus, 1)
                 .eq(StudentCourse::getDeleted, 0)
         ).stream().map(StudentCourse::getCourseOfferId).collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Map<String, Object>> getMyExamSchedule(Long studentId) {
+        // 查询学生选课的考试安排
+        List<Long> courseOfferIds = getCourseOfferIdsByStudent(studentId);
         
         if (courseOfferIds.isEmpty()) {
             return Collections.emptyList();

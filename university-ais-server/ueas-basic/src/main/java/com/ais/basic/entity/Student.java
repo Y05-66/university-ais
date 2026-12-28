@@ -38,6 +38,12 @@ public class Student extends BaseEntity {
     /** 班级名称（JOIN 查询填充，非数据库字段） */
     @TableField(exist = false)
     private String className;
+    /** 专业名称（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String majorName;
+    /** 学院名称（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String collegeName;
     /** 年级（如"2024"） */
     private String grade;
     /** 入学日期 */

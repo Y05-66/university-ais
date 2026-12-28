@@ -19,6 +19,8 @@ public interface StudentCourseMapper extends BaseMapper<StudentCourse> {
 
     /**
      * 查询学生的选课列表（含课程、教师信息），支持分页。
+     *
+     * @param scoreStatus 成绩状态过滤（可选），为 null 时不过滤
      */
     @Select("<script>" +
             "SELECT sc.id, sc.student_id, sc.course_offer_id, sc.semester_id, " +
@@ -33,11 +35,13 @@ public interface StudentCourseMapper extends BaseMapper<StudentCourse> {
             "LEFT JOIN teacher t ON co.teacher_id = t.id AND t.deleted = 0 " +
             "WHERE sc.student_id = #{studentId} AND sc.status = 1 AND sc.deleted = 0 " +
             "<if test='semesterId != null'>AND sc.semester_id = #{semesterId}</if> " +
+            "<if test='scoreStatus != null'>AND sc.score_status = #{scoreStatus}</if> " +
             "ORDER BY sc.create_time DESC" +
             "</script>")
     Page<StudentCourse> selectByStudentIdPage(Page<StudentCourse> page,
                                               @Param("studentId") Long studentId,
-                                              @Param("semesterId") Long semesterId);
+                                              @Param("semesterId") Long semesterId,
+                                              @Param("scoreStatus") Integer scoreStatus);
 
     /**
      * 查询学生的选课列表（不分页），用于课表查询。

@@ -30,8 +30,9 @@ public class ClassInfoServiceImpl extends ServiceImpl<ClassInfoMapper, ClassInfo
 
     @Override
     public List<ClassInfo> listAll() {
-        return cacheHelper.getOrComputeList("class:list", () -> list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ClassInfo>()
-                .eq(ClassInfo::getDeleted, 0).orderByAsc(ClassInfo::getId)), 30);
+        return cacheHelper.getOrComputeList("class:list", ClassInfo.class,
+                () -> list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<ClassInfo>()
+                        .eq(ClassInfo::getDeleted, 0).orderByAsc(ClassInfo::getId)), 30);
     }
 
     @Override

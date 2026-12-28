@@ -25,6 +25,8 @@ export function markNavigation() {
 
 service.interceptors.request.use(
   config => {
+    // 记录请求发起时间，用于区分「导航前已发出的旧请求」与「导航后新页面发出的请求」
+    config._startTime = Date.now()
     const token = sessionStorage.getItem('ueas_access_token')
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`
@@ -42,7 +44,7 @@ service.interceptors.response.use(
     const res = response.data
     if (res.code !== 200) {
       if (res.code === 401) {
-        handleLogout(response.config?.url)
+        handleLogout(response.config)
       } else {
         ElMessage.error(res.msg || '请求失败')
       }
@@ -53,13 +55,12 @@ service.interceptors.response.use(
   error => {
     const status = error.response?.status
     const code = error.response?.data?.code
-    const url = error.config?.url
     // AbortError = 被取消的请求，静默忽略
     if (error.name === 'AbortError' || axios.isCancel(error)) {
       return Promise.reject(error)
     }
     if (status === 401 || code === 401) {
-      handleLogout(url)
+      handleLogout(error.config)
     } else {
       const message = error.response?.data?.msg || error.message || '网络异常'
       ElMessage.error(message)
@@ -69,18 +70,24 @@ service.interceptors.response.use(
 )
 
 /**
- * 统一处理登出逻辑
- * 使用延迟机制：如果在导航后短时间内收到401，认为是导航期间的旧请求，不触发登出
- * @param {string} url - 触发401的请求URL
+ * 统一处理登出逻辑。
+ *
+ * <p>只有「导航发生前就已发出的旧请求」的 401 才被抑制，避免导航期间
+ * 上一个页面残留的请求误触发登出；导航之后新页面自己发起的请求若返回 401，
+ * 说明会话确实已失效（如超过 30 分钟无操作被冻结），应立即登出。
+ *
+ * @param {object} config - 触发 401 的请求配置（含 _startTime 发起时间）
  */
-function handleLogout(url) {
-  const timeSinceLastNav = Date.now() - lastNavTime
-  // 如果在最近2秒内有导航行为，忽略这个401（认为是导航期间的旧请求）
-  if (timeSinceLastNav < 2000) {
-    console.log('[req] 401 suppressed - navigation in progress:', url, timeSinceLastNav + 'ms ago')
+function handleLogout(config) {
+  const requestTime = config?._startTime || 0
+  // 请求发起早于最后一次导航 → 属于导航前的旧请求，静默忽略，不触发登出
+  if (requestTime > 0 && requestTime < lastNavTime) {
+    console.log('[req] 401 suppressed - pre-navigation request:', config?.url,
+      (lastNavTime - requestTime) + 'ms before navigation')
     return
   }
   // 否则真正触发登出
+  const url = config?.url || ''
   console.warn('[req] 401 triggered logout:', url)
   if (pendingLogout) clearTimeout(pendingLogout)
   pendingLogout = setTimeout(() => {

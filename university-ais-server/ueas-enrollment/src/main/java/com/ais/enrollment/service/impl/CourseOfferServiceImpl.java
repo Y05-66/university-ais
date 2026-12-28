@@ -43,7 +43,7 @@ public class CourseOfferServiceImpl extends ServiceImpl<CourseOfferMapper, Cours
     /** 获取全部数据列表，带缓存支持 */
     @Override
     public List<CourseOffer> listAll() {
-        return cacheHelper.getOrComputeList("course-offer:list", () -> list(), 30);
+        return cacheHelper.getOrComputeList("course-offer:list", CourseOffer.class, () -> list(), 30);
     }
 
     @Override

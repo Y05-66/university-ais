@@ -2,11 +2,15 @@
 
 高校教务管理系统 —— 基于 Spring Boot + Vue 3 的 full-stack 教务管理平台。
 
+## 项目文档
+
+完整开发文档见 [大学教务系统开发文档.md](./大学教务系统开发文档.md)。
+
 ## 技术栈
 
 **后端:** Java 21 · Spring Boot 3.2.5 · MyBatis-Plus · Sa-Token · Redis · Knife4j
 
-**前端:** Vue 3 · Vite · Element Plus · Pinia · Vue Router · ECharts
+**前端:** Vue 3 · Vite 5 · Element Plus · Pinia · Vue Router · ECharts
 
 **基础设施:** Docker (MySQL 8 · Redis)
 
@@ -38,11 +42,14 @@ university-ais-server/
 ### 1. 启动基础设施
 
 ```bash
-cd university-ais-server/docker
+cd docker
 docker compose up -d
 ```
 
 默认服务：MySQL `:3307`, Redis `:6380`
+
+> 数据库表结构与种子数据由 `docker/sql/init/*.sql` 在**数据卷首次创建时**自动执行。
+> 若在已有数据卷的环境上补齐了新的 `add-*.sql` 补丁脚本，需手动执行，详见开发文档第 4.3 节。
 
 ### 2. 构建并启动后端
 
@@ -82,20 +89,44 @@ pnpm dev
 - 🔐 **身份认证**: Sa-Token + Redis 会话管理，24h Token TTL
 - 👥 **RBAC 权限**: 用户/角色/菜单三级权限控制
 - 🏫 **基础数据**: 学院/专业/班级/学生/教师/课程 CRUD
-- 📝 **选课管理**: 在线选课 + 抢课（限速器防刷）
+- 📝 **选课管理**: 在线选课 + 抢课（限速器防刷）+ 课表查询
 - 📊 **成绩管理**: 教师录入 / 学生查询
 - 📅 **考试安排**: 考场分配 + 监考任务
 - 💬 **AI 助教**: 浮动聊天窗口，支持多角色
-- 🔔 **通知公告**: 按角色定向发布
-- 📈 **仪表盘**: 各角色独立数据分析面板
+- 🔔 **通知公告**: 按角色定向发布，学生/教师端支持已读/未读标记
+- 📈 **仪表盘**: 各角色独立数据分析面板（统计卡片点击进入对应列表查看具体数据）
+
+## 截图展示
+
+### 系统管理员
+
+| | | |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/admin/1.png) | ![](docs/screenshots/admin/2.png) | ![](docs/screenshots/admin/3.png) |
+| ![](docs/screenshots/admin/4.png) | ![](docs/screenshots/admin/5.png) | ![](docs/screenshots/admin/6.png) |
+| ![](docs/screenshots/admin/7.png) | ![](docs/screenshots/admin/8.png) | ![](docs/screenshots/admin/9.png) |
+| ![](docs/screenshots/admin/10.png) | | |
+
+### 教师
+
+| | | |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/teacher/11.png) | ![](docs/screenshots/teacher/12.png) | ![](docs/screenshots/teacher/13.png) |
+| ![](docs/screenshots/teacher/14.png) | ![](docs/screenshots/teacher/15.png) | |
+
+### 学生
+
+| | | |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/student/16.png) | ![](docs/screenshots/student/17.png) | ![](docs/screenshots/student/18.png) |
+| ![](docs/screenshots/student/19.png) | ![](docs/screenshots/student/20.png) | |
 
 ## 配置说明
 
-关键环境变量（通过 `application-prod.yml` 或 `.env` 注入）：
-- `AI_API_KEY` — AI 接口密钥
-- `AI_BASE_URL` — AI API 地址
-- `OSS_ACCESS_KEY_ID` / `OSS_ACCESS_KEY_SECRET` — 阿里云 OSS 凭证
-- `OSS_ENDPOINT` — OSS 端点
+关键环境变量（通过 `application-prod.yml` 或 `application-ai.yml` 注入）：
+- `AI_API_KEY` / `AI_BASE_URL` / `AI_MODEL` — AI 接口密钥/地址/模型
+- `DB_HOST` / `DB_PORT` / `DB_USER` / `DB_PASSWORD` — 生产数据库连接
+- `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` — 生产 Redis 连接
 
 ## License
 

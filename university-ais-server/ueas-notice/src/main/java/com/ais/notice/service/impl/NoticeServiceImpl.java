@@ -2,17 +2,23 @@ package com.ais.notice.service.impl;
 
 import com.ais.common.result.PageResult;
 import com.ais.notice.entity.Notice;
+import com.ais.notice.entity.NoticeRead;
 import com.ais.notice.mapper.NoticeMapper;
+import com.ais.notice.mapper.NoticeReadMapper;
 import com.ais.notice.service.NoticeService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.stereotype.Service;
+import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 通知公告服务实现类。
@@ -23,9 +29,29 @@ import java.util.Map;
 @Service
 public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> implements NoticeService {
 
+    private final NoticeReadMapper noticeReadMapper;
+
+    public NoticeServiceImpl(NoticeReadMapper noticeReadMapper) {
+        this.noticeReadMapper = noticeReadMapper;
+    }
+
     @Override
     public PageResult<Notice> pageQuery(Map<String, Object> params, long current, long size) {
-        IPage<Notice> page = baseMapper.selectPage(new Page<>(current, size), buildWrapper(params));
+        LambdaQueryWrapper<Notice> wrapper = buildWrapper(params);
+        // "只看未读"支持：过滤掉当前用户已读的通知，保证分页总数准确
+        if (Boolean.TRUE.equals(params.get("unreadOnly"))) {
+            Long userId = (Long) params.get("userId");
+            if (userId != null) {
+                List<Long> readIds = noticeReadMapper.selectList(
+                                new LambdaQueryWrapper<NoticeRead>()
+                                        .eq(NoticeRead::getUserId, userId))
+                        .stream().map(NoticeRead::getNoticeId).collect(Collectors.toList());
+                if (!readIds.isEmpty()) {
+                    wrapper.notIn(Notice::getId, readIds);
+                }
+            }
+        }
+        IPage<Notice> page = baseMapper.selectPage(new Page<>(current, size), wrapper);
         return PageResult.of(page);
     }
 
@@ -52,6 +78,40 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
         return baseMapper.deleteById(id) > 0;
     }
 
+    @Override
+    public void markRead(Long userId, Long noticeId) {
+        if (userId == null || noticeId == null) {
+            return;
+        }
+        // 幂等：已存在已读记录则跳过
+        LambdaQueryWrapper<NoticeRead> query = new LambdaQueryWrapper<>();
+        query.eq(NoticeRead::getNoticeId, noticeId).eq(NoticeRead::getUserId, userId);
+        Long count = noticeReadMapper.selectCount(query);
+        if (count != null && count > 0) {
+            return;
+        }
+        NoticeRead read = new NoticeRead();
+        read.setNoticeId(noticeId);
+        read.setUserId(userId);
+        read.setReadTime(LocalDateTime.now());
+        noticeReadMapper.insert(read);
+    }
+
+    @Override
+    public void fillReadStatus(List<Notice> notices, Long userId) {
+        if (CollectionUtils.isEmpty(notices) || userId == null) {
+            return;
+        }
+        List<Long> noticeIds = notices.stream().map(Notice::getId).collect(Collectors.toList());
+        LambdaQueryWrapper<NoticeRead> query = new LambdaQueryWrapper<>();
+        query.in(NoticeRead::getNoticeId, noticeIds).eq(NoticeRead::getUserId, userId);
+        List<NoticeRead> reads = noticeReadMapper.selectList(query);
+        Set<Long> readIds = reads.stream().map(NoticeRead::getNoticeId).collect(Collectors.toSet());
+        for (Notice notice : notices) {
+            notice.setIsRead(readIds.contains(notice.getId()));
+        }
+    }
+
     /**
      * 过期通知清理：删除已过期且未删除的通知
      */
@@ -76,7 +136,17 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
                 .or()
                 .ge(Notice::getExpireTime, LocalDateTime.now())
         );
+        // 目标角色精确匹配
         w.eq(params.get("targetRoleEq") != null, Notice::getTargetRole, params.get("targetRoleEq"));
+        // 目标角色匹配（targetRole 为空或等于指定角色，用于普通用户可见范围过滤）
+        String targetRoleMatch = params.get("targetRoleMatch") == null ? null : String.valueOf(params.get("targetRoleMatch"));
+        if (StringUtils.hasText(targetRoleMatch)) {
+            w.and(wrapper -> wrapper
+                    .isNull(Notice::getTargetRole)
+                    .or()
+                    .eq(Notice::getTargetRole, targetRoleMatch)
+            );
+        }
         w.orderByDesc(Notice::getTopFlag).orderByDesc(Notice::getPublishTime);
         return w;
     }

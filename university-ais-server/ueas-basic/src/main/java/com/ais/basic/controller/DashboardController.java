@@ -1,6 +1,5 @@
 package com.ais.basic.controller;
 
-import cn.dev33.satoken.annotation.SaIgnore;
 import com.ais.basic.service.DashboardService;
 import com.ais.basic.util.UserContextUtil;
 import com.ais.common.result.R;
@@ -24,8 +23,13 @@ public class DashboardController {
     private final DashboardService dashboardService;
     private final UserContextUtil userContextUtil;
 
+    /**
+     * 获取当前登录用户的首页统计数据。
+     *
+     * <p>此接口不允许匿名访问，未登录用户由全局 Sa-Token 拦截器拦截，
+     * 统计内容按当前登录用户的 userType 隔离（管理员全校/教师个人/学生个人）。
+     */
     @Operation(summary = "获取首页统计数据")
-    @SaIgnore
     @GetMapping("/stats")
     public R<DashboardStats> getStats() {
         Integer userType = userContextUtil.getUserType();

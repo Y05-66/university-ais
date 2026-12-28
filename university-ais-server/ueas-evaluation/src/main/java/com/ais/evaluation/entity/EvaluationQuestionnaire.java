@@ -1,5 +1,6 @@
 package com.ais.evaluation.entity;
 
+import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
@@ -27,4 +28,10 @@ public class EvaluationQuestionnaire {
     private java.time.LocalDateTime endTime;
     /** 状态：0=禁用, 1=启用 */
     private Integer status;
+    /** 被评教师姓名（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String teacherName;
+    /** 课程名称（JOIN 查询填充，非数据库字段） */
+    @TableField(exist = false)
+    private String courseName;
 }

@@ -1,7 +1,7 @@
 <template>
   <div class="dashboard">
-    <!-- 管理员视图：全校统计 -->
-    <template v-if="userStore.isAdmin()">
+    <!-- 管理员视图：全校统计（教务同管理员视图） -->
+    <template v-if="userStore.isAdmin() || userStore.isAcademic()">
       <el-row :gutter="16">
         <el-col :span="4">
           <el-card class="stat-card" shadow="hover" @click="navigateTo('/student/list')">
@@ -9,7 +9,6 @@
               <el-icon size="28"><User /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.studentCount || 0 }}</div>
               <div class="stat-label">学生人数</div>
             </div>
           </el-card>
@@ -20,7 +19,6 @@
               <el-icon size="28"><Avatar /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.teacherCount || 0 }}</div>
               <div class="stat-label">教师人数</div>
             </div>
           </el-card>
@@ -31,40 +29,36 @@
               <el-icon size="28"><Document /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.courseCount || 0 }}</div>
               <div class="stat-label">课程数量</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="4">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/enrollment/timetable')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b, #38f9d7)">
               <el-icon size="28"><School /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.totalEnrollment || 0 }}</div>
               <div class="stat-label">选课人次</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="4">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/student-input')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #fa709a, #fee140)">
               <el-icon size="28"><TrendCharts /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.avgScore || 0 }}</div>
               <div class="stat-label">平均成绩</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="4">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/student-input')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #a18cd1, #fbc2eb)">
               <el-icon size="28"><Finished /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.passRate || '0%' }}</div>
               <div class="stat-label">及格率</div>
             </div>
           </el-card>
@@ -136,45 +130,41 @@
     <template v-else-if="userStore.isTeacher()">
       <el-row :gutter="16">
         <el-col :span="5">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/program/course')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2)">
               <el-icon size="28"><Document /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.teacherCourseCount || 0 }}</div>
               <div class="stat-label">授课课程数</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="5">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/enrollment/roster')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #f093fb, #f5576c)">
               <el-icon size="28"><User /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.teacherStudentCount || 0 }}</div>
               <div class="stat-label">授课学生数</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="5">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/student-input')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b, #38f9d7)">
               <el-icon size="28"><TrendCharts /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.teacherAvgScore?.toFixed(2) || '0.00' }}</div>
               <div class="stat-label">平均成绩</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="5">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/student-input')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #a18cd1, #fbc2eb)">
               <el-icon size="28"><Finished /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.teacherPassRate || '0%' }}</div>
               <div class="stat-label">及格率</div>
             </div>
           </el-card>
@@ -222,34 +212,31 @@
     <template v-else-if="userStore.isStudent()">
       <el-row :gutter="16">
         <el-col :span="6">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/enrollment/my')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #667eea, #764ba2)">
               <el-icon size="28"><Document /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.studentCourseCount || 0 }}</div>
               <div class="stat-label">已选课程</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="6">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/my')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #43e97b, #38f9d7)">
               <el-icon size="28"><TrendCharts /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.studentAvgScore || '0.00' }}</div>
               <div class="stat-label">平均成绩</div>
             </div>
           </el-card>
         </el-col>
         <el-col :span="6">
-          <el-card class="stat-card" shadow="hover">
+          <el-card class="stat-card" shadow="hover" @click="navigateTo('/score/my')">
             <div class="stat-icon" style="background: linear-gradient(135deg, #a18cd1, #fbc2eb)">
               <el-icon size="28"><Finished /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ stats.studentPassRate || '0%' }}</div>
               <div class="stat-label">及格率</div>
             </div>
           </el-card>
@@ -413,8 +400,8 @@ const initCharts = () => {
 }
 
 const updateCharts = () => {
-  // 管理员：成绩分布 + 学期趋势
-  if (userStore.isAdmin()) {
+  // 管理员/教务：成绩分布 + 学期趋势
+  if (userStore.isAdmin() || userStore.isAcademic()) {
     if (scoreChart) {
       const dist = stats.value.scoreDistribution || {}
       scoreChart.setOption({
@@ -495,14 +482,14 @@ onBeforeUnmount(() => {
 <style scoped lang="scss">
 .dashboard { padding: 16px; }
 .stat-card {
-  display: flex; align-items: center; padding: 20px; cursor: pointer; transition: all 0.3s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; cursor: pointer; transition: all 0.3s;
   min-height: 100px;
   box-sizing: border-box;
   &:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
   .stat-icon { width: 60px; height: 60px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; flex-shrink: 0; }
-  .stat-info { margin-left: 16px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
-  .stat-value { font-size: 28px; font-weight: bold; color: #303133; line-height: 1.2; }
-  .stat-label { font-size: 13px; color: #909399; margin-top: 4px; }
+  .stat-info { margin-left: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-top: 12px; }
+  .stat-value { font-size: 18px; font-weight: bold; color: #303133; line-height: 1.2; }
+  .stat-label { font-size: 14px; color: #606266; margin-top: 4px; }
 }
 .el-col { height: 100%; }
 .el-col > .el-card { height: 100%; }

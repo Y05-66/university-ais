@@ -5,6 +5,8 @@ import com.ais.basic.entity.Course;
 import com.ais.basic.service.CourseService;
 import com.ais.common.result.PageResult;
 import com.ais.common.result.R;
+import com.ais.common.result.ResultCode;
+import com.ais.security.util.SaTokenUtil;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -46,6 +48,9 @@ public class CourseController {
     @Operation(summary = "新增课程")
     @PostMapping
     public R<Void> add(@Valid @RequestBody CourseCreateDTO dto) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         Course course = new Course();
         course.setCourseNo(dto.getCourseNo());
         course.setName(dto.getName());
@@ -60,6 +65,9 @@ public class CourseController {
     @Operation(summary = "修改课程")
     @PutMapping
     public R<Void> update(@RequestBody Course course) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         if (course == null || course.getId() == null) {
             return R.fail("课程ID不能为空");
         }
@@ -70,6 +78,9 @@ public class CourseController {
     @Operation(summary = "删除课程")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        if (!SaTokenUtil.hasRole("ROLE_ADMIN")) {
+            return R.fail(ResultCode.FORBIDDEN);
+        }
         courseService.removeById(id);
         return R.ok();
     }

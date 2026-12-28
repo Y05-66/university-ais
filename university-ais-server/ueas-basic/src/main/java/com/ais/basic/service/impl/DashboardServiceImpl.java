@@ -42,22 +42,29 @@ public class DashboardServiceImpl implements DashboardService {
     @Override
     public DashboardStats getDashboardStats(Integer userType) {
         log.info("getDashboardStats called with userType={}", userType);
-        // 未登录时默认返回管理员统计数据
-        int effectiveUserType = (userType != null) ? userType : 3;
+        // 未登录或无有效用户类型时，只返回空统计，禁止 fallback 到管理员视图
+        if (userType == null || userType < 1 || userType > 4) {
+            return new DashboardStats();
+        }
+        int effectiveUserType = userType;
         log.info("effectiveUserType={}", effectiveUserType);
 
-        String cacheKey = "dashboard:stats:" + effectiveUserType;
+        // 缓存键必须按用户隔离：教师/学生的统计是个人数据，
+        // 若仅按 userType 区分，不同用户会读到彼此的统计结果
         Long userId = userContextUtil.getCurrentUserId();
+        String cacheKey = userId != null
+                ? "dashboard:stats:user:" + userId
+                : "dashboard:stats:role:" + effectiveUserType;
         log.info("cacheKey={}, userId={}", cacheKey, userId);
 
         return cacheHelper.getOrCompute(cacheKey, DashboardStats.class, () -> {
             DashboardStats stats = new DashboardStats();
 
             switch (effectiveUserType) {
-                case 3 -> buildAdminStats(stats);       // 管理员
+                case 3, 4 -> buildAdminStats(stats);       // 管理员/教务
                 case 2 -> buildTeacherStats(stats, userId);  // 教师
                 case 1 -> buildStudentStats(stats, userId);  // 学生
-                default -> buildAdminStats(stats);
+                default -> { }
             }
 
             return stats;

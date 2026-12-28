@@ -38,14 +38,24 @@
           </el-breadcrumb>
         </div>
         <div class="header-right">
-          <el-button circle class="icon-btn" @click="toggleTheme">
-            <el-icon><component :is="appStore.theme === 'light' ? 'Moon' : 'Sunny'" /></el-icon>
-          </el-button>
+          <el-dropdown trigger="click" @command="appStore.setTheme">
+            <el-button circle class="icon-btn theme-btn" :title="themeLabel">
+              <el-icon><component :is="themeIcon" /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item v-for="(meta, key) in THEME_META_SHARED" :key="key" :command="key" :icon="meta.icon" :class="{ 'theme-item-active': appStore.theme === key }">
+                  <span>{{ meta.label }}</span>
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
           <el-dropdown @command="handleCommand">
             <span class="user-info">
               <el-avatar :size="30" :src="userStore.userInfo?.avatar || undefined" icon="User" />
               <span class="username">{{ userStore.userInfo?.realName || '用户' }}</span>
               <el-tag v-if="userStore.isAdmin()" type="danger" size="small" class="role-tag">管理员</el-tag>
+              <el-tag v-else-if="userStore.isAcademic()" type="primary" size="small" class="role-tag">教务</el-tag>
               <el-tag v-else-if="userStore.isTeacher()" type="success" size="small" class="role-tag">教师</el-tag>
               <el-tag v-else type="warning" size="small" class="role-tag">学生</el-tag>
               <el-icon><ArrowDown /></el-icon>
@@ -60,9 +70,15 @@
         </div>
       </div>
       <div class="tags-view" v-if="showTagsView">
-        <el-tag v-for="tag in tagsViewStore.visitedViews" :key="tag.path" :closable="tag.name !== 'Dashboard'" :type="tag.path === $route.path ? 'primary' : ''" size="small" @click="router.push(tag.path)" @close="tagsViewStore.delView(tag)">{{ tag.title }}</el-tag>
+        <el-tag v-for="tag in tagsViewStore.visitedViews" :key="tag.path" closable :type="tag.path === $route.path ? 'primary' : ''" size="small" @click="router.push(tag.path)" @close="handleCloseTag(tag)">{{ tag.title }}</el-tag>
       </div>
-      <div class="main-content"><router-view /></div>
+      <div class="main-content" ref="mainContentRef">
+        <router-view v-slot="{ Component }">
+          <keep-alive>
+            <component :is="Component" :key="route.path + ':' + tagsViewStore.getCacheVersion(route.path)" />
+          </keep-alive>
+        </router-view>
+      </div>
     </div>
     <AiFloatingAvatar />
   </div>
@@ -75,7 +91,7 @@ import { useUserStore } from '@/store/user'
 import { useTagsViewStore } from '@/store/tagsView'
 import { useAppStore } from '@/store/app'
 import AiFloatingAvatar from '@/components/AiFloatingAvatar.vue'
-import { School, Fold, Expand, ArrowDown, SwitchButton, House, Folder, Document, User, Avatar, Bell, Select, EditPen, DataAnalysis, Calendar, Star, Setting, OfficeBuilding, Loading } from '@element-plus/icons-vue'
+import { School, Fold, Expand, ArrowDown, SwitchButton, House, Folder, Document, User, Avatar, Bell, Select, EditPen, DataAnalysis, Calendar, Star, Setting, OfficeBuilding, Loading, Sunny, Moon, Monitor } from '@element-plus/icons-vue'
 import { markNavigation } from '@/api/request'
 
 const route = useRoute()
@@ -90,11 +106,17 @@ const showTagsView = computed(() => !route.meta.hidden)
 const menuRef = ref(null)
 const isMenuReady = ref(false)
 const isNavigating = ref(false)
+const mainContentRef = ref(null)
 
 watch(() => userStore.menus, (menus) => {
   if (!menus.length || isMenuReady.value) return
   isMenuReady.value = true
   nextTick(() => { if (menuRef.value) menuRef.value.openedMenus = [] })
+})
+
+// 路由切换时主内容区滚动回顶部
+watch(() => route.path, () => {
+  nextTick(() => { mainContentRef.value?.scrollTo(0, 0) })
 })
 
 const DEFAULT_MENUS = [
@@ -130,8 +152,16 @@ function buildMenuTree(items) {
 
 const breadcrumbs = computed(() => route.matched.filter(item => item.meta?.title).map(item => ({ path: item.path, title: item.meta.title })))
 const toggleFullscreen = () => document.documentElement[document.fullscreenElement ? 'exitFullscreen' : 'requestFullscreen']()
-const toggleTheme = () => appStore.toggleTheme()
 const toggleSidebar = () => appStore.toggleSidebar()
+
+// 主题选择：图标与提示文本随当前模式变化
+const THEME_META_SHARED = {
+  light: { icon: Sunny, label: '浅色' },
+  dark: { icon: Moon, label: '深色' },
+  auto: { icon: Monitor, label: '跟随系统' },
+}
+const themeIcon = computed(() => THEME_META_SHARED[appStore.theme]?.icon || Sunny)
+const themeLabel = computed(() => `主题：${THEME_META_SHARED[appStore.theme]?.label || '跟随系统'}（当前${appStore.isDark ? '深色' : '浅色'}）`)
 
 // 菜单选择处理 - 防止重复点击导致的闪烁问题
 const handleMenuSelect = (index) => {
@@ -148,6 +178,19 @@ const handleMenuSelect = (index) => {
   router.push(cleanIndex).catch(() => {}).finally(() => {
     setTimeout(() => { isNavigating.value = false }, 200)
   })
+}
+
+// 关闭标签页：关闭当前激活页时跳转到前一个已打开标签，否则回到首页（首页不可关闭）
+const handleCloseTag = (tag) => {
+  const activated = route.path === tag.path
+  tagsViewStore.delView(tag)
+  if (!activated) return
+  const remain = tagsViewStore.visitedViews
+  if (remain.length > 0) {
+    router.push(remain[remain.length - 1].path)
+  } else {
+    router.push('/dashboard')
+  }
 }
 
 const handleCommand = (command) => command === 'logout' ? userStore.logoutAsync() : router.push('/profile')
@@ -189,6 +232,8 @@ const handleCommand = (command) => command === 'logout' ? userStore.logoutAsync(
 .dark-theme .collapse-btn { color: #8b949e; &:hover { color: #58a6ff; background: rgba(88,166,255,0.1); } }
 .header-right { display: flex; align-items: center; gap: 8px; }
 .icon-btn { .light-theme & { color: #606266; border-color: #dcdfe6; &:hover { color: #409eff; border-color: #409eff; } } .dark-theme & { color: #8b949e; border-color: #30363d; &:hover { color: #58a6ff; border-color: #58a6ff; } } }
+.theme-item-active { font-weight: 600; color: var(--el-color-primary) !important; }
+.theme-item-active .el-icon { color: var(--el-color-primary) !important; }
 .user-info { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 8px; border-radius: 6px; transition: background 0.2s; }
 .light-theme .user-info:hover { background: #f5f7fa; }
 .dark-theme .user-info:hover { background: #21262d; }

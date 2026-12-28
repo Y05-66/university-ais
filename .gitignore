@@ -9,19 +9,23 @@ lerna-debug.log*
 
 # Environment variables
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea
+.claude/
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Reverse-engineered source (Sa-Token decompiled classes)
+.sa-token-src/
 
 # Node
 node_modules
@@ -39,6 +43,8 @@ target/
 *.jar
 *.war
 *.ear
+*.class
+*.original
 
 # Logs
 backend.log

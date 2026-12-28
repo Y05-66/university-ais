@@ -25,7 +25,7 @@ public class SemesterServiceImpl extends ServiceImpl<SemesterMapper, Semester> i
 
     @Override
     public List<Semester> listAll() {
-        return cacheHelper.getOrComputeList("semester:list",
+        return cacheHelper.getOrComputeList("semester:list", Semester.class,
                 () -> list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Semester>()
                         .orderByDesc(Semester::getId)),
                 30);

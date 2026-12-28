@@ -44,6 +44,7 @@ export const useUserStore = defineStore('user', () => {
    *   <li>1 — 学生</li>
    *   <li>2 — 教师</li>
    *   <li>3 — 管理员</li>
+   *   <li>4 — 教务</li>
    * </ul>
    */
   const userType = ref(savedUserInfo ? JSON.parse(savedUserInfo).userType || null : null)
@@ -122,10 +123,9 @@ export const useUserStore = defineStore('user', () => {
       // 忽略网络错误（用户已离线时也允许退出）
     }
     clearAuthState()
-    // 清除标签页和 keep-alive 缓存，避免切换账号时残留
+    // 重置标签页和 keep-alive 缓存，避免切换账号时残留（重置后自动保留首页固定标签）
     const tagsViewStore = useTagsViewStore()
-    tagsViewStore.visitedViews = []
-    tagsViewStore.cachedViews = []
+    tagsViewStore.resetViews()
     router.push('/login')
   }
 
@@ -134,6 +134,9 @@ export const useUserStore = defineStore('user', () => {
 
   /** 是否为管理员 */
   const isAdmin = () => userType.value === 3
+
+  /** 是否为教务人员 */
+  const isAcademic = () => userType.value === 4
 
   /** 是否为教师 */
   const isTeacher = () => userType.value === 2
@@ -155,6 +158,7 @@ export const useUserStore = defineStore('user', () => {
     logoutAsync,
     hasRole,
     isAdmin,
+    isAcademic,
     isTeacher,
     isStudent,
   }
